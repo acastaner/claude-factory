@@ -74,7 +74,7 @@ protected files, and the knobs:
 | Max rework | builder resumes per job before it needs a human |
 | Push | `ask`, `after-merge` or `never` |
 | Unattended on escalation | the default offered for an unattended run: `stop` the run, or `skip` to the next independent item |
-| Max run jobs | jobs one unattended run opens before it stops |
+| Max run jobs | jobs one `/factory:run` opens before it stops |
 
 To change one stage for one repo, put an agent with the same bare name (for example
 `.claude/agents/builder.md`) in the repo. The orchestrator spawns it instead of the plugin's.
