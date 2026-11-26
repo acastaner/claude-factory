@@ -43,8 +43,11 @@ claude plugin install mattpocock-skills@claude-plugins-official --scope project
 
 Then in Claude Code run `/factory:init`. It writes `.claude/factory.md` from your repo's docs and
 asks about what it can't find. It also creates `factory/backlog.md` and updates `.gitignore`.
-Review the config, then commit it along with `.claude/settings.json` so collaborators get the
-same setup.
+It also adds the claude-factory marketplace to `.claude/settings.json`. Review the config, then
+commit it with the settings file, so anyone who clones the repo can install the same plugins.
+
+Starting a factory command is your go-ahead for it to branch, commit and merge into your default
+branch. It pushes only if the config says so, and it leaves untracked files alone.
 
 Grilling, specs, TDD and code review come from
 [mattpocock-skills](https://github.com/mattpocock/skills), so every run first checks that it is
@@ -83,8 +86,8 @@ the ones labelled `ready-for-agent`:
 with a note:
 
 ```
-/factory:approve 007-csv-export
-/factory:rework 007-csv-export Keep the old endpoint until v3
+/factory:approve f007-csv-export
+/factory:rework f007-csv-export Keep the old endpoint until v3
 ```
 
 ## Attended or unattended
@@ -116,11 +119,12 @@ In either mode, the factory never deploys, tags or cuts a release.
 ## Configure
 
 Everything specific to your repo lives in `.claude/factory.md`: the docs agents read, the test
-commands, the gate, where the UI lives, and each reviewer's rules. Its main settings:
+commands, the gate, where the UI lives, each reviewer's rules, and anything that needs you before
+work starts (Before build). Its main settings:
 
 | Setting | Default | Options |
 |---|---|---|
-| Checkout | `worktree` | `worktree` (one per job) or `main` |
+| Checkout | `main` | `main` (a branch in your checkout) or `worktree` (one per job; no untracked files) |
 | Reviewers | all four | any of `security, ux, ui, code` |
 | Max rework | `2` | any number: fix rounds before a job waits for you |
 | Push | `ask` | `ask`, `after-merge`, `never` |

@@ -7,6 +7,10 @@ pointers and verdicts, never file contents: it reads the first line of a review,
 `.claude/factory.md` (the **config**) holds everything specific to this repo. Read it at the start
 of every command. `<main>` below is its Default branch; the Knobs it names are used as written.
 
+**Consent.** The owner starting a `/factory:*` command is their go-ahead for everything the loop
+below does in git: create `feature/<id>`, commit on it, commit the factory's own files, and merge
+into `<main>`. It is never consent to push (the config's Push decides), tag, release or deploy.
+
 ## Mode
 
 Every `/factory:job`, `/factory:next` and `/factory:run` runs in one of two modes, chosen by the
@@ -110,7 +114,10 @@ Job files always live in the **main checkout's** `factory/`, never in a worktree
    cites instead of exploring again.
 5. Reviewers read the diff by stat, then one file at a time.
 6. The repo's CLAUDE.md or AGENTS.md binds every agent; where it disagrees with this plugin, the
-   repo wins.
+   repo wins, with one exception: a rule that only the owner commits or merges is met by the
+   owner having started the command (see Consent).
+7. Untracked files are the owner's. No agent stages, commits, moves or deletes a file that was
+   untracked at preflight. `worktree` mode does not carry them into the job's checkout.
 
 ## mattpocock-skills
 
@@ -159,12 +166,15 @@ where `${FACTORY_ORCHESTRATOR}` is the directory this file is in. `/factory:stat
 The commands' SKILL.md files call these by number.
 
 1. **Preflight.** The mattpocock-skills check above. The config exists (else: run
-   `/factory:init`). The main checkout is on `<main>`, `git status --porcelain` lists nothing
-   outside `factory/`, `git pull --ff-only` succeeds, and no job on the board is in `spec`,
+   `/factory:init`). The main checkout is on `<main>`,
+   `git status --porcelain --untracked-files=no` lists nothing outside `factory/` (untracked
+   files are allowed and left alone), `git pull --ff-only` succeeds, and no job on the board is in `spec`,
    `build`, `review`, `gate` or `approve`. Otherwise stop and say why.
-2. **Open the job.** `id` = one more than the highest three-digit number among the board's jobs
-   and `factory/jobs/` (first is `001`), plus a kebab slug of at most four words. Create
-   `factory/jobs/<id>/`; add the job at stage `grill` with `source`, `title` and
+2. **Open the job.** `id` = `f` plus one more than the highest three-digit number among the
+   board's `f` jobs and `factory/jobs/f*` (first is `f001`), plus a kebab slug of at most four
+   words, e.g. `f007-csv-export`. The `f` keeps job ids apart from a repo's own numbered plans or
+   tickets. Create `factory/jobs/<id>/` and save `git status --porcelain` there as
+   `preflight-status.txt`; add the job at stage `grill` with `source`, `title` and
    `reviewers=<the config's Reviewers, comma-separated>`. Branch:
    - `worktree`: `git worktree add -b feature/<id> .worktrees/<id> <main>`; `checkout` =
      `.worktrees/<id>`.
@@ -175,7 +185,8 @@ The commands' SKILL.md files call these by number.
    interview the owner. End on which test seams to use (the highest seam, existing ones first):
    the spec-writer cannot ask. Glossary and ADR edits need the owner's go-ahead; commit them on
    the job's branch (`Factory <id>: glossary and ADRs from grilling`). Done when the owner says
-   the plan is settled. Write `brief.md`: the request in the owner's words, each decision with its
+   the plan is settled. Everything the config's Before build section asks for is settled here,
+   with the owner, before the brief is written. Write `brief.md`: the request in the owner's words, each decision with its
    answer and reason, the agreed seams, out of scope, the issue number if any. brief.md is the
    only channel from this conversation to the agents.
 3u. **Brief without grilling** (unattended). Write `brief.md`:
@@ -186,20 +197,24 @@ The commands' SKILL.md files call these by number.
      Testing Decisions are the agreed test seams." Then the ticket's body, verbatim.
    - **Anything else** (a feature, a backlog line, an issue without a parent): from the config's
      Decision sources. `none`: the job needs a grilling; set it to `needs-human` with reason
-     "needs grilling" and escalate (step 10) (attended: grill instead, step 3). Otherwise: the request in the operator's words,
-     each decision the feature needs with its answer and the source line that settles it, the
-     test seams (existing ones first), out of scope. A question none of them answers:
-     `needs-human`, with the question as the reason (attended: ask the operator instead, and
+     "needs grilling" and escalate (step 10) (attended: grill instead, step 3). Otherwise: the
+     request in the operator's words, each decision the feature needs with its answer and the
+     source line that settles it, the test seams (existing ones first), out of scope. A question
+     none of them answers: `needs-human`, with the question as the reason (attended: ask the operator instead, and
      record the answer).
-   - Both end with: "A decision this brief does not settle goes under Open questions in spec.md;
+   - The config's Before build section is not `none` and applies to this job: what it asks for
+     needs the owner, so the job goes to `needs-human` with that as the reason, unless the
+     ticket or the decision sources already settle it and the brief cites where (attended:
+     settle it with the operator instead).
+   - All end with: "A decision this brief does not settle goes under Open questions in spec.md;
      the approver escalates on it. Never guess. Glossary and ADR edits need the owner: list them
      as open questions, never make them."
 4. **Spec.** Stage `spec`. Spawn `factory:spec-writer`. Read `Issue: #<N>` from spec.md's first
    line into `issue`.
 5. **Build.** Stage `build`, `newround=1`, `base` = `git rev-parse <main>`. Spawn
    `factory:builder` with the Agent tool's `name` set to `builder-<id>`; record it in `builder`.
-   Prompt: "round 1: build from spec.md". Expect build.md and a clean `git status --porcelain` in
-   the checkout.
+   Prompt: "round 1: build from spec.md". Expect build.md, and `git status --porcelain` in the
+   checkout listing nothing that `preflight-status.txt` does not.
 6. **Review round N.** Stage `review`; `head` = HEAD of the checkout; create `round-N/`. Spawn
    every configured reviewer **in one message**. Range: round 1 `<base>...<head>`; later rounds
    the previous round's `head..<head>`, plus the reviewer's own previous review to re-check. As
@@ -218,7 +233,7 @@ The commands' SKILL.md files call these by number.
    `gate=running`. If Already gated exits 0 in the checkout, the tree is already gated.
    Otherwise run Run in the checkout, in the background, never piped:
    `<Run> > <job>/round-N/gate.log 2>&1`. Write `round-N/gate.md`: `GATE: PASS` or `GATE: FAIL`,
-   then the Verdict file's content. **A suspected flake reruns once**, as Flakes describes: move
+   then `Commit: <the full HEAD hash the gate ran on>`, then the Verdict file's content. **A suspected flake reruns once**, as Flakes describes: move
    the log to `gate-run1.log` and rerun on the same commit; gate.md records both runs. A FAIL
    after that, or any other FAIL, routes like CHANGES (step 7) with gate.md as the builder's
    input. PASS: **Approval**: stage `approve`, spawn `factory:approver`, read decision.md's first
@@ -235,8 +250,9 @@ The commands' SKILL.md files call these by number.
 Runs on APPROVE and from `/factory:approve`.
 
 1. In the checkout: if `git merge-base --is-ancestor <main> HEAD` fails, `git merge <main>` and
-   gate again (step 9). With a gate, the tree that lands on `<main>` must carry a pass record:
-   Already gated exits 0, or stop.
+   gate again (step 9). With a gate, the tree that lands on `<main>` must have passed it: Already
+   gated exits 0 on HEAD, or (when Already gated is `none`) the last `gate.md` says `GATE: PASS`
+   with `Commit:` equal to HEAD. Otherwise stop.
 2. In the main checkout, on `<main>`:
    `git merge --no-ff feature/<id> -m "Merge feature/<id>: <title> (#<issue>)" -m "Closes #<issue>"`.
 3. `worktree` mode: `git worktree remove .worktrees/<id>`. Then `git branch -d feature/<id>`.

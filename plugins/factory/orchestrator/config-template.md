@@ -10,11 +10,12 @@ agent read it before they act. Each `##` section is read by name, so keep the he
 
 ## Knobs
 
-- Default branch: master
-- Checkout: worktree
-  <!-- worktree: each job gets `.worktrees/<id>` on `feature/<id>` (add `.worktrees/` to
-       .gitignore); the main checkout stays on the default branch.
-       main: the builder works in the main checkout on `feature/<id>`; one job at a time. -->
+- Default branch: <detected by init, e.g. main or master>
+- Checkout: main
+  <!-- main: the builder works in the main checkout on `feature/<id>`; one job at a time.
+       worktree: each job gets `.worktrees/<id>` on `feature/<id>` (add `.worktrees/` to
+       .gitignore); the main checkout stays on the default branch. A worktree has no untracked
+       files, so pick it only if agents need nothing that is untracked. -->
 - Job records: ignore
   <!-- ignore: `factory/board.json` and `factory/jobs/` are git-ignored; the GitHub issue and the
        merge commit are the durable record.
@@ -52,10 +53,17 @@ Not the whole gate.>
 <The clean-room check that every merged tree must pass, or `none`.>
 
 - Run: <command, run from the job's checkout, e.g. `./tools/local-ci/run.sh`>
-- Already gated: <command that exits 0 when HEAD already carries a pass record, or `none`>
+- Already gated: <command that exits 0 when HEAD already carries a pass record, or `none`: then
+  the factory trusts its own gate.md for the exact commit it ran on>
 - Verdict file: <path the run writes its summary to, or `none`>
 - Push record: <ref to push beside the default branch, e.g. `refs/notes/gate`, or `none`>
 - Flakes: <how to recognise a flake worth one rerun on the same commit, or `none`>
+
+## Before build
+
+<What must be settled with the owner before a job is specced, beyond the grilling: e.g. "a new
+screen needs a prototype the owner has picked". Attended runs settle it during the grill;
+unattended runs park the job unless the ticket or a decision source settles it. Or `none`.>
 
 ## UI
 

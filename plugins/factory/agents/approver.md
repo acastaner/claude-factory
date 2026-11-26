@@ -18,13 +18,14 @@ round folder's reviews and `gate.md`, and earlier rounds where a finding's histo
 
 1. HEAD is on `feature/<id>`.
 2. Every review of the last round says `VERDICT: PASS`.
-3. Gate configured: `GATE: PASS`, and Already gated exits 0 (when set). Gate `none`: pass, and
-   say so.
+3. Gate configured: the last `gate.md` says `GATE: PASS`, and either Already gated exits 0 on
+   HEAD or (Already gated `none`) gate.md's `Commit:` equals HEAD. Gate `none`: pass, and say so.
 4. Every acceptance criterion maps to a passing test in build.md, and the code review's Spec
    axis reports none missing.
 5. spec.md has no unanswered open question.
 6. No Protected file changed, unless brief.md shows the owner asked for it.
-7. Nothing the config lists under Escalate on, and no change to a settled decision, an ADR or a
+7. Anything the config's Before build section asks for is settled in brief.md. Nothing the
+   config lists under Escalate on, and no change to a settled decision, an ADR or a
    glossary definition beyond what brief.md records.
 8. No declined blocking finding hides a risk a human should weigh, and no non-blocking security
    note does.
