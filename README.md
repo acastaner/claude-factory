@@ -1,15 +1,16 @@
 # claude-factory
 
 A Claude Code plugin that takes a feature from idea to merged code. Agents write the spec and
-build it test-first. Four reviewers check security, UX, UI and code, your test gate runs if you have one, and an
-approver either merges the result or hands it back to you.
+build it test-first. Four reviewers check security, UX, UI and code, an approver decides whether
+it can merge unattended, and your test gate runs on what it approved before the merge.
 
 ## How it works
 
 ```
- you ──► grill ──► spec ──► build ──► 4 reviews ──► gate ──► approver ──► merge
-                              ▲           │           │          │
-                              └── fixes ◄─┴───────────┘          └──► needs you
+ you ──► grill ──► spec ──► build ──► 4 reviews ──► approver ──► gate ──► merge
+                              ▲           │             │          │
+                              └── fixes ◄─┴─────────────┼──────────┘
+                                                        └──► needs you
 ```
 
 | Stage | Who | Output |
@@ -18,10 +19,11 @@ approver either merges the result or hands it back to you.
 | Spec | `spec-writer` | `spec.md` with acceptance criteria, a GitHub issue |
 | Build | `builder` | Commits on `feature/<id>`, test-first |
 | Review | `security`, `ux`, `ui`, `code`, in parallel | `PASS` or `CHANGES` each |
-| Gate | Your test command (optional) | `PASS` or `FAIL` |
-| Approve | `approver` | `APPROVE` (merged) or `ESCALATE` (waits for you) |
+| Approve | `approver` | `APPROVE` (on to the gate) or `ESCALATE` (waits for you) |
+| Gate | Your test command (optional) | `PASS` (merged) or `FAIL` |
 
-`CHANGES` or `FAIL` sends the job back to the builder, twice at most by default. After that, it
+The approver runs before the gate so that an escalation, which usually ends in a rework, doesn't
+throw away a full gate run. `CHANGES` or `FAIL` sends the job back to the builder, twice at most by default. After that, it
 waits for you. Every hand-off is a file in `factory/jobs/<id>/`, so you can read what happened
 and resume a job in a new session.
 

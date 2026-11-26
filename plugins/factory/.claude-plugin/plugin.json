@@ -1,7 +1,7 @@
 {
   "name": "factory",
-  "version": "0.4.0",
-  "description": "A software factory: grill, spec, build, parallel reviews, optional gate, approver, merge. Per-repo behaviour lives in .claude/factory.md. Built on mattpocock-skills.",
+  "version": "0.5.0",
+  "description": "A software factory: grill, spec, build, parallel reviews, approver, optional gate, merge. Per-repo behaviour lives in .claude/factory.md. Built on mattpocock-skills.",
   "author": { "name": "Arnaud Castaner" },
   "repository": "https://github.com/acastaner/claude-factory",
   "license": "MIT",

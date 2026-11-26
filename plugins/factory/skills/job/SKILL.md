@@ -1,6 +1,6 @@
 ---
 name: job
-description: Run one feature through the software factory, attended or unattended (asked at the start). Grill it with the owner or brief it from the docs, then spec, build, parallel reviews, the gate and an approver, then merge to the default branch or park it for a human.
+description: Run one feature through the software factory, attended or unattended (asked at the start). Grill it with the owner or brief it from the docs, then spec, build, parallel reviews, an approver and the gate, then merge to the default branch or park it for a human.
 argument-hint: "[--attended | --unattended] <feature in your words> | #<issue>"
 disable-model-invocation: true
 ---

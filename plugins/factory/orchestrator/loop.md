@@ -58,19 +58,20 @@ A job resumed by `/factory:approve` or `/factory:rework` keeps its recorded mode
                    │   WAIT FOR ALL   ├─────────────────────┤
                    └─────────┬────────┘   resume builder    │
                              ▼ all PASS                     │
+                   ┌──────────────────┐                     │
+                   │     approver     │     decision.md     │
+                   └─────────┬────────┘                     │
+                             ▼ APPROVE                      │
                    ┌──────────────────┐   FAIL:             │
                    │       gate       ├─────────────────────┘
                    │  (if configured) │   resume builder (Max rework, then needs-human)
                    └─────────┬────────┘
                              ▼ PASS
                    ┌──────────────────┐
-                   │     approver     │     decision.md
-                   └─┬───────────────┬┘
-             APPROVE │               │ ESCALATE
-                     ▼               ▼
-            ┌───────────────┐ ┌─────────────┐
-            │ merge to main │ │ needs-human │ ◄── /factory:approve | /factory:rework
-            └───────────────┘ └─────────────┘
+                   │  merge to main   │
+                   └──────────────────┘
+
+  approver ESCALATE (no gate run) ──► needs-human ◄── /factory:approve | /factory:rework
 ```
 
 ## Gate per ticket or per spec
@@ -114,11 +115,11 @@ in and what is left; the next `/factory:run #<parent>` resumes it.
 3. FAIL: route as a job's gate FAIL (step 7). For the first rework there is no builder yet: spawn
    `factory:builder` named `builder-<spec-id>`, prompt "round N: fix the failed spec gate in
    round-N/gate.md; the tickets were each reviewed and approved, change only what the failure
-   needs", then `newround=N+1` and review round N+1 (step 6) on `<previous head>..<head>`, and
-   back to 1. Out of reworks: escalate (step 10).
-4. PASS with no rework round: **Spec merge**. Every ticket was approved; the full gate was the one
-   check left. PASS after a rework: approval first (step 9's Approval, spec.md is the parent's
-   body), then Spec merge on APPROVE.
+   needs", then `newround=N+1` and review round N+1 (step 6) on `<previous head>..<head>`. When
+   it passes, approval (step 9's Approval; spec.md is the parent's body): `ESCALATE` is step 10,
+   `APPROVE` goes back to 1. Out of reworks: escalate (step 10).
+4. PASS: **Spec merge**. Every ticket was approved, and so was any rework of the spec branch; the
+   full gate was the one check left.
 
 ## Agents
 
@@ -159,7 +160,9 @@ Job files always live in the **main checkout's** `factory/`, never in a worktree
 1. Agents get context from files, never the conversation, and write only their own files.
 2. One job is active at a time (in `main` mode because the builder holds the checkout; in
    `worktree` mode because the board and the backlog are one queue).
-3. Review, fix, then gate: the gate runs only on a tree every reviewer passed.
+3. Review, fix, approve, then gate: the gate runs only on a tree every reviewer passed and the
+   approver approved. An escalation usually ends in `/factory:rework`, so a gate run before it
+   would be thrown away.
 4. The spec-writer's `notes.md` is the job's code map. Builder and reviewers read the ranges it
    cites instead of exploring again.
 5. Reviewers read the diff by stat, then one file at a time.
@@ -278,13 +281,16 @@ The commands' SKILL.md files call these by number.
    `round-N/`. Never resume the builder mid-round. A reviewer that returns without its file is
    spawned once more; a second miss escalates (step 10).
 7. **Route.** Any `CHANGES`: rework (step 8) if `reworks` < Max rework, else escalate (step 10).
-   All `PASS`: gate (step 9).
+   All `PASS`: approval, then gate (step 9).
 8. **Rework.** `reworks` + 1, stage `build`. `SendMessage` to `builder-<id>`: "Round N findings
    are in <job>/round-N/. Fix or decline each blocking finding, commit, append `## Round N fixes`
    to build.md." If the builder is unreachable (a new session), spawn a fresh `factory:builder`
    with the same name and prompt: the job's files carry its context. Then `newround=N+1` and
    review round N+1 (step 6).
-9. **Gate.** Config Gate is `none`: `gate=skipped`, go to approval. Otherwise stage `gate`,
+9. **Approval, then gate.** **Approval**: stage `approve`, spawn `factory:approver` (its prompt
+   names the job's target branch and gate scope), read decision.md's first line. `ESCALATE`:
+   step 10, no gate. `APPROVE`: the gate. Config Gate is `none`: `gate=skipped`, go to Merge (a
+   ticket in a spec-gated run: Merge into a spec branch). Otherwise stage `gate`,
    `gate=running`, and run the job's `gateScope`:
    - **full**: if Already gated exits 0 in the checkout, the tree is already gated. Otherwise run
      Run in the checkout, in the background, never piped: `<Run> > <job>/round-N/gate.log 2>&1`.
@@ -296,9 +302,8 @@ The commands' SKILL.md files call these by number.
    `Commit: <the full HEAD hash the gate ran on>`, then the Verdict file's content (full only). **A suspected flake reruns once**, as Flakes describes: move
    the log to `gate-run1.log` and rerun on the same commit; gate.md records both runs. A FAIL
    after that, or any other FAIL, routes like CHANGES (step 7) with gate.md as the builder's
-   input. PASS: **Approval**: stage `approve`, spawn `factory:approver` (its prompt names the
-   job's target branch and gate scope), read decision.md's first line. `APPROVE`: Merge (a ticket
-   in a spec-gated run: Merge into a spec branch). `ESCALATE`: step 10.
+   input; move the stale decision.md into `round-N/`, and the next all-PASS round goes through
+   Approval again. PASS: Merge (a ticket in a spec-gated run: Merge into a spec branch).
 10. **Escalate.** Stage `needs-human`, `reason` = one line. If decision.md does not exist yet
     (reworks ran out, a reviewer never wrote its file), write it: `ESCALATE`, the round, which
     reviewers still say CHANGES or what failed, and the files to read. With an issue:
@@ -308,7 +313,14 @@ The commands' SKILL.md files call these by number.
 
 ## Merge
 
-Runs on APPROVE and from `/factory:approve`, for a job whose target is `<main>`.
+Runs after an approved job's gate passes, and from `/factory:approve`, for a job whose target is
+`<main>`.
+
+**The owner looks first** when the repo's CLAUDE.md or AGENTS.md, or the owner, asks to check a
+branch before it merges. Then hold before step 2: leave `feature/<id>` checked out, start the app
+the way the repo runs it (its launch configuration, such as `.claude/launch.json` through
+`preview_start`), confirm it answers, and only then say the branch is ready to check. Unattended:
+the job stops at `needs-human` with that as its reason. Run step 2 onward when the owner says go.
 
 1. In the checkout: if `git merge-base --is-ancestor <main> HEAD` fails, `git merge <main>` and
    gate again (step 9). With a gate, the tree that lands on `<main>` must have passed it: Already

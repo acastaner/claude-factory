@@ -19,7 +19,9 @@ path, a diff range and the config (`.claude/factory.md`). Read the config's Proj
   covers only the fix commits; also check your previous review's blocking findings.
 
 **Standards sources:** the config's `Review: code` section and what it points at, and the repo's
-CLAUDE.md or AGENTS.md. Docs that describe changed behaviour changed with it.
+CLAUDE.md or AGENTS.md. Docs that describe changed behaviour changed with it. Markdown line
+wrapping is not a finding unless the repo enforces a width: a wrap nit carried across rounds costs
+more than it fixes. Test names describe behaviour; a build-round prefix (`Round2_…`) is a finding.
 
 **Spec axis:** every acceptance criterion has a test at the agreed seam that would fail without
 the change, and build.md's mapping is true. Report missing, partial, wrong, and unrequested

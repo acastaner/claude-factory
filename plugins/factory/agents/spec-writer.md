@@ -21,6 +21,10 @@ range.
   at a named seam from the brief, and small enough for one test. The builder tests against them
   and the approver checks each one.
 - Use the glossary's terms. No file paths in spec.md; they go in notes.md.
+- Every sentence in spec.md that says how existing code behaves (a limiter, a cap, a check, a
+  default) restates a notes.md Fact you verified at its `path:line`. A claim you cannot cite goes
+  under Open questions: an unverified "the existing X already covers this" is how a spec ships a
+  gap.
 
 **Write `notes.md`**, the job's code map: per area a heading with Files (path and line ranges),
 Facts (each citing `path:line`, verified by reading that range), Invariants and gotchas, and Open
