@@ -1,7 +1,7 @@
 ---
 name: run
 description: Software-factory run over many items. Works through a parent issue's open sub-issues (#<parent>) or the backlog (no argument) one job at a time, merging each on APPROVE. Asks at the start whether the run is attended or unattended.
-argument-hint: "[--attended | --unattended] [#<parent-issue>]"
+argument-hint: "[--attended | --unattended] [--gate=ticket | --gate=spec] [#<parent-issue>]"
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,9 @@ steps cited below by number, the files and the rules. `${FACTORY_ORCHESTRATOR}` 
 
 Arguments: `$ARGUMENTS`. `#<parent>` → tickets; no issue → backlog. The mode comes from
 `--attended` / `--unattended`, else from the question in loop.md → "Mode", asked once for the
-whole run after preflight, naming the source and how many items are takeable now.
+whole run after preflight, naming the source and how many items are takeable now. Tickets with
+a Gate: the same call asks how to gate them, unless `--gate=` is given or a spec job for this
+parent is being resumed (loop.md → "Gate per ticket or per spec").
 
 - **Unattended**: the run never waits for the operator and never asks them anything after the
   start. Anything that would need an answer becomes a `needs-human` job. It never deploys, tags
@@ -26,7 +28,8 @@ whole run after preflight, naming the source and how many items are takeable now
 ## The run
 
 1. **Preflight** (step 1). Tickets: the parent exists
-   (`gh issue view <parent> --json number,title,body,state`).
+   (`gh issue view <parent> --json number,title,body,state`). After the questions, a `spec` run
+   opens or resumes its spec job (loop.md → "The spec job").
 2. **Next item.** Stop (step 6 below) when this run has opened Max run jobs jobs.
    - **Tickets.** List the parent's open sub-issues and, for each in ascending number, its open
      blockers:
@@ -37,17 +40,20 @@ whole run after preflight, naming the source and how many items are takeable now
      ```
 
      Take the lowest-numbered ticket with no open blocker, the `ready-for-agent` label, and no job
-     whose `source` is `run <parent>: #<N>` at any stage but `merged`. Lowest first is dependency
-     order: `to-tickets` publishes blockers first. None open: the run is complete. Open ones but
-     none takeable: stop, naming each one's open blockers.
+     whose `source` is `run <parent>: #<N>` at any stage but `merged`. In a `spec` run a blocker
+     with an `integrated` job in this spec does not count as open. Lowest first is dependency
+     order: `to-tickets` publishes blockers first. None open (`spec`: none without an
+     `integrated` job): the run is complete; a `spec` run then runs its Spec gate (loop.md).
+     Open ones but none takeable: stop, naming each one's open blockers.
    - **Backlog.** The first `- [ ]` line of `factory/backlog.md` that is no job's `source` and
      does not depend on a `needs-human` job (needs its code or its decision; when unsure, it
      does). A line ending in `(owner)` is never started unattended: in an unattended run, stop there. None left: the
      run is complete.
-3. **Open the job** (step 2). Tickets: feature `#<N>`, `source` = `run <parent>: #<N>`. Backlog:
+3. **Open the job** (step 2). Tickets: feature `#<N>`, `source` = `run <parent>: #<N>`; in a
+   `spec` run also `target=spec/<spec-id>`, `gateScope=narrow`. Backlog:
    the line's text, `source` = `backlog: <line text>`.
 4. **Brief.** Step 3u (attended: then the check with the operator above). Then steps 4 to 10
-   and Merge.
+   and Merge (`spec` run: Merge into a spec branch).
 5. **Escalations.** Attended: stop the run. Unattended: the escalation choice made at the start:
    - `stop`: after step 10, take no further item, not even an independent one.
    - `skip`: leave the job in `needs-human` and go back to item selection; items that depend on
@@ -56,8 +62,10 @@ whole run after preflight, naming the source and how many items are takeable now
 
 ## Report
 
-Every job this run opened, in order: the ticket or backlog line, the branch, the merge hash and
-what the gate covered, or the reason it stopped; a job that merged only docs reads "docs only,
+Whether tickets were gated per ticket or per spec. Every job this run opened, in order: the
+ticket or backlog line, the branch, the merge hash and what the gate covered (narrow or full), or
+the reason it stopped. A `spec` run then gives the spec branch: merged into `<main>` with its
+hash and full gate, or still `integrating` with the tickets in it and what is left; a job that merged only docs reads "docs only,
 nothing built". Then what is left: open tickets with their blockers, or unchecked backlog lines.
 Then **which merged jobs change UI**, each with its `shots/` folder: screenshots use fixtures, so
 the owner checks them against real data. Then whether anything was pushed. Resume after a stop

@@ -30,6 +30,11 @@ agent read it before they act. Each `##` section is read by name, so keep the he
   <!-- The default offered when an operator picks an unattended run (the mode itself is asked
        every run, never set here). stop: a job that needs a human stops the run. skip: the run
        takes the next item that does not depend on it. -->
+- Run gate: ticket
+  <!-- The default offered when a `/factory:run #<parent>` asks how to gate its tickets (asked
+       every such run when a Gate is set). ticket: the full gate on every ticket, each merged
+       into the default branch. spec: a narrow gate per ticket on a spec branch, then the full
+       gate once on that branch before it merges. -->
 - Max run jobs: 12
 
 ## Docs
@@ -58,6 +63,8 @@ Not the whole gate.>
 - Verdict file: <path the run writes its summary to, or `none`>
 - Push record: <ref to push beside the default branch, e.g. `refs/notes/gate`, or `none`>
 - Flakes: <how to recognise a flake worth one rerun on the same commit, or `none`>
+- Narrow: <the per-ticket gate in a spec-gated run: a command run from the job's checkout, or
+  `verify`: the Verify narrowly commands for every area the ticket's diff touches>
 
 ## Before build
 

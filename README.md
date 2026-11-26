@@ -80,6 +80,14 @@ the ones labelled `ready-for-agent`:
 /factory:run #40   all open sub-issues of #40, in dependency order
 ```
 
+With a gate, the run asks how to gate the tickets (or pass `--gate=ticket` / `--gate=spec`):
+
+- **ticket**: the full gate on every ticket, each merged into your default branch as it passes.
+- **spec**: each ticket gets a narrow gate (your Verify narrowly commands, or the Gate's Narrow
+  command) and merges into a `spec/<id>` branch. When every ticket is in, the full gate runs
+  once on that branch, and only then does it merge into your default branch. A run that stops
+  halfway leaves the spec branch waiting; `/factory:run #40` again picks it up.
+
 ### Unblock a job
 
 `/factory:status` shows which jobs wait for you and why. Approve one as it is, or send it back
@@ -128,6 +136,7 @@ work starts (Before build). Its main settings:
 | Reviewers | all four | any of `security, ux, ui, code` |
 | Max rework | `2` | any number: fix rounds before a job waits for you |
 | Push | `ask` | `ask`, `after-merge`, `never` |
+| Run gate | `ticket` | `ticket` or `spec`: the answer offered when a run over sub-issues asks how to gate |
 | Job records | `ignore` | `ignore` (the issue is the record) or `commit` |
 
 To change a stage for one repo, put an agent with the same name in `.claude/agents/`, for example

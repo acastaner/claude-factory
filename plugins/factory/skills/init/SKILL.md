@@ -40,7 +40,8 @@ factory up here. Show the owner each file before writing it; change nothing outs
    question for the owner, asked together at the end, one line each. Ask about Checkout
    (default `main`; `worktree` only if agents need no untracked file) and about Before build
    (a rule in the repo's docs that needs the owner before work starts, such as a prototype to
-   pick). Defaults: Job records `ignore`, Push `ask`, Unattended on escalation `stop`. A repo without UI: Reviewers
+   pick). Defaults: Job records `ignore`, Push `ask`, Unattended on escalation `stop`, Run gate
+   `ticket`, the Gate's Narrow `verify`. A repo without UI: Reviewers
    `security, code`, UI `none`. Keep the HTML comments.
 3. **Scaffold.** `factory/backlog.md`:
 

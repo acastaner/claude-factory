@@ -13,6 +13,8 @@ parse as JSON when they can (`round=2`, `gate=null`, `issue=675`), else stay str
   newround=<N>              moves the open round's reviews, head and gate into history (when a
                             round is open), then opens round N: one `pending` chip per reviewer,
                             gate null
+  target=spec/f012-export   the branch the job merges into (absent: the default branch)
+  gateScope=narrow          full (default) or narrow, for tickets of a spec-gated run
 
 Stamps `updated` (UTC) and prints the job's stage, round, chips and gate.
 """
