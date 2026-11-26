@@ -1,7 +1,7 @@
 ---
 name: run
-description: Unattended software-factory run. Works through a parent issue's open sub-issues (#<parent>) or the backlog (no argument) one job at a time, merging each on APPROVE, without asking the owner anything. Only when the config sets Unattended to on.
-argument-hint: "[#<parent-issue>]"
+description: Software-factory run over many items. Works through a parent issue's open sub-issues (#<parent>) or the backlog (no argument) one job at a time, merging each on APPROVE. Asks at the start whether the run is attended or unattended.
+argument-hint: "[--attended | --unattended] [#<parent-issue>]"
 disable-model-invocation: true
 ---
 
@@ -11,14 +11,17 @@ Read `${CLAUDE_SKILL_DIR}/../../orchestrator/loop.md` before anything else: it h
 steps cited below by number, the files and the rules. `${FACTORY_ORCHESTRATOR}` there means
 `${CLAUDE_SKILL_DIR}/../../orchestrator`. Then read `.claude/factory.md`, the config.
 
-**Opt-in.** The config's Knobs say `Unattended: on`, or stop: tell the owner to set it and that
-`/factory:job` and `/factory:next` run the same loop attended.
+Arguments: `$ARGUMENTS`. `#<parent>` → tickets; no issue → backlog. The mode comes from
+`--attended` / `--unattended`, else from the question in loop.md → "Mode", asked once for the
+whole run after preflight, naming the source and how many items are takeable now.
 
-**Unattended** means: the owner's command starts the run; the run never waits for them and never
-asks them anything. Anything that would need an answer becomes a `needs-human` job instead. It
-never deploys, tags or releases, and pushes only when Push is `after-merge`.
-
-Source: `$ARGUMENTS`. `#<parent>` → tickets. Empty → backlog.
+- **Unattended**: the run never waits for the operator and never asks them anything after the
+  start. Anything that would need an answer becomes a `needs-human` job. It never deploys, tags
+  or releases, and pushes only when Push is `after-merge`.
+- **Attended**: the same loop, but each job's brief is checked with the operator: write it as
+  step 3u does, then ask only the questions it leaves open (a grilling for a backlog line without
+  decision sources), and record the answers in brief.md. An escalation stops the run and tells
+  them.
 
 ## The run
 
@@ -39,26 +42,13 @@ Source: `$ARGUMENTS`. `#<parent>` → tickets. Empty → backlog.
      none takeable: stop, naming each one's open blockers.
    - **Backlog.** The first `- [ ]` line of `factory/backlog.md` that is no job's `source` and
      does not depend on a `needs-human` job (needs its code or its decision; when unsure, it
-     does). A line ending in `(owner)` is never started unattended: stop there. None left: the
+     does). A line ending in `(owner)` is never started unattended: in an unattended run, stop there. None left: the
      run is complete.
 3. **Open the job** (step 2). Tickets: feature `#<N>`, `source` = `run <parent>: #<N>`. Backlog:
    the line's text, `source` = `backlog: <line text>`.
-4. **Brief without grilling.** Write `brief.md`, then go on with steps 4 to 10 and Merge.
-   - **Tickets.** `# <ticket title>`, `Issue: #<N>`, `Parent spec: #<parent>`, then: "Unattended
-     run of #<parent>: no grilling. The ticket's What to build and Acceptance criteria are the
-     request. Read the parent's body with `gh issue view <parent> --json body`: its
-     Implementation Decisions are binding and its Testing Decisions are the agreed test seams."
-     Then the ticket's body, verbatim.
-   - **Backlog.** Config Decision sources is `none`: the item needs a grilling; set the job to
-     `needs-human` with reason "needs grilling" and handle it as an escalation (step 5 below).
-     Otherwise write the brief from those sources: the line in the owner's words, then each
-     decision the feature needs with its answer and the source line that settles it, the test
-     seams (existing ones first), out of scope. A question none of them answers: `needs-human`,
-     with the question as the reason.
-   - Both: end the brief with "A decision this brief does not settle goes under Open questions
-     in spec.md; the approver escalates on it. Never guess. Glossary and ADR edits need the
-     owner: list them as open questions, never make them."
-5. **Escalations.** Config `Unattended on escalation`:
+4. **Brief.** Step 3u (attended: then the check with the operator above). Then steps 4 to 10
+   and Merge.
+5. **Escalations.** Attended: stop the run. Unattended: the escalation choice made at the start:
    - `stop`: after step 10, take no further item, not even an independent one.
    - `skip`: leave the job in `needs-human` and go back to item selection; items that depend on
      it are skipped.

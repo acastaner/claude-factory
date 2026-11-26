@@ -7,6 +7,25 @@ pointers and verdicts, never file contents: it reads the first line of a review,
 `.claude/factory.md` (the **config**) holds everything specific to this repo. Read it at the start
 of every command. `<main>` below is its Default branch; the Knobs it names are used as written.
 
+## Mode
+
+Every `/factory:job`, `/factory:next` and `/factory:run` runs in one of two modes, chosen by the
+operator **for that run**, never by the config:
+
+- **attended**: the operator is here. The job is grilled (step 3), and an escalation stops and
+  tells them.
+- **unattended**: the operator has left. Nothing is asked of them after the start: the brief is
+  written without grilling (step 3u), a question nothing answers parks the job in `needs-human`,
+  and Push `ask` means no push.
+
+`--attended` or `--unattended` in the arguments sets the mode. Otherwise, right after preflight
+and before opening any job, ask with AskUserQuestion: "Attended or unattended run?", naming what
+the run will take (the feature, the backlog line, or the parent and how many tickets are
+takeable). For an unattended run, ask in the same call what to do on an escalation, `stop` or
+`skip` (default: the config's `Unattended on escalation`). These are the run's last questions.
+Record `mode=<mode>` on each job the run opens, and put `Mode: <mode>` as brief.md's second line.
+A job resumed by `/factory:approve` or `/factory:rework` keeps its recorded mode.
+
 ```
                    ┌──────────────────┐
                    │     feature      │ ◄── /factory:job <feature> | /factory:next
@@ -159,6 +178,22 @@ The commands' SKILL.md files call these by number.
    the plan is settled. Write `brief.md`: the request in the owner's words, each decision with its
    answer and reason, the agreed seams, out of scope, the issue number if any. brief.md is the
    only channel from this conversation to the agents.
+3u. **Brief without grilling** (unattended). Write `brief.md`:
+   - **A ticket** (`#N` with a parent spec): `# <ticket title>`, `Mode: unattended`,
+     `Issue: #<N>`, `Parent spec: #<parent>`, then: "No grilling. The ticket's What to build and
+     Acceptance criteria are the request. Read the parent's body with
+     `gh issue view <parent> --json body`: its Implementation Decisions are binding and its
+     Testing Decisions are the agreed test seams." Then the ticket's body, verbatim.
+   - **Anything else** (a feature, a backlog line, an issue without a parent): from the config's
+     Decision sources. `none`: the job needs a grilling; set it to `needs-human` with reason
+     "needs grilling" and escalate (step 10) (attended: grill instead, step 3). Otherwise: the request in the operator's words,
+     each decision the feature needs with its answer and the source line that settles it, the
+     test seams (existing ones first), out of scope. A question none of them answers:
+     `needs-human`, with the question as the reason (attended: ask the operator instead, and
+     record the answer).
+   - Both end with: "A decision this brief does not settle goes under Open questions in spec.md;
+     the approver escalates on it. Never guess. Glossary and ADR edits need the owner: list them
+     as open questions, never make them."
 4. **Spec.** Stage `spec`. Spawn `factory:spec-writer`. Read `Issue: #<N>` from spec.md's first
    line into `issue`.
 5. **Build.** Stage `build`, `newround=1`, `base` = `git rev-parse <main>`. Spawn

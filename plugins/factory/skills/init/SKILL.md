@@ -25,7 +25,7 @@ factory up here. Show the owner each file before writing it; change nothing outs
    local-gate scripts, `git symbolic-ref --short refs/remotes/origin/HEAD` for the default
    branch. Cite paths, never paste content. A section you cannot fill from the repo becomes a
    question for the owner, asked together at the end, one line each. Defaults: Checkout
-   `worktree`, Job records `ignore`, Push `ask`, Unattended `off`. A repo without UI: Reviewers
+   `worktree`, Job records `ignore`, Push `ask`, Unattended on escalation `stop`. A repo without UI: Reviewers
    `security, code`, UI `none`. Keep the HTML comments.
 3. **Scaffold.** `factory/backlog.md`:
 
@@ -45,5 +45,6 @@ factory up here. Show the owner each file before writing it; change nothing outs
 5. **Commit** on the default branch, explicit paths: `.claude/factory.md`, `factory/backlog.md`,
    `.gitignore`, and `.claude/settings.json` if step 1 changed it (`Factory: set up`). Do not push.
 6. Tell the owner the commands: `/factory:job <feature>`, `/factory:next`, `/factory:status`,
-   `/factory:approve <id>`, `/factory:rework <id> <note>`, and `/factory:run [#parent]` once they
-   set `Unattended: on`.
+   `/factory:approve <id>`, `/factory:rework <id> <note>`, `/factory:run [#parent]`, and that
+   job, next and run ask each time whether the run is attended or unattended (or take
+   `--attended` / `--unattended`).

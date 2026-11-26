@@ -53,9 +53,9 @@ scaffolds `factory/backlog.md`, and updates `.gitignore`.
 | Command | Does |
 |---|---|
 | `/factory:init` | Sets the factory up in this repo |
-| `/factory:job <feature>` or `#<issue>` | One feature, attended: you are grilled first |
-| `/factory:next` | The first unchecked line of `factory/backlog.md`, attended |
-| `/factory:run [#<parent>]` | **Unattended**: a parent issue's sub-issues, or the backlog. Off unless the config turns it on |
+| `/factory:job <feature>` or `#<issue>` | One feature |
+| `/factory:next` | The first unchecked line of `factory/backlog.md` |
+| `/factory:run [#<parent>]` | Many jobs: a parent issue's sub-issues, or the backlog |
 | `/factory:status` | The board: every job, its stage, review chips and gate |
 | `/factory:approve <id>` | Merges a job parked in `needs-human` |
 | `/factory:rework <id> <note>` | Sends a job back to its builder with your note |
@@ -73,21 +73,29 @@ protected files, and the knobs:
 | Reviewers | any of `security, ux, ui, code` |
 | Max rework | builder resumes per job before it needs a human |
 | Push | `ask`, `after-merge` or `never` |
-| Unattended | `off` or `on` |
-| Unattended on escalation | `stop` the run, or `skip` to the next independent item |
+| Unattended on escalation | the default offered for an unattended run: `stop` the run, or `skip` to the next independent item |
 | Max run jobs | jobs one unattended run opens before it stops |
 
 To change one stage for one repo, put an agent with the same bare name (for example
 `.claude/agents/builder.md`) in the repo. The orchestrator spawns it instead of the plugin's.
 
-## Unattended runs
+## Attended or unattended
+
+`/factory:job`, `/factory:next` and `/factory:run` ask at the start of every run whether you will
+stay (attended) or leave it to work alone (unattended). `--attended` or `--unattended` skips the
+question. The repo's config does not fix the mode; each run gets its own. Each job records its
+mode, and `/factory:approve` or `/factory:rework` keeps it.
+
+- **Attended**: you are grilled, or for a ticket you answer only the questions the ticket leaves
+  open. An escalation stops and tells you.
+- **Unattended**: nothing is asked after the start. Briefs come from the ticket or the config's
+  Decision sources, a question nothing answers parks the job in `needs-human`, and you choose at
+  the start whether an escalation stops the run or skips to the next independent item.
 
 `/factory:run #<parent>` takes the parent's open sub-issues that carry `ready-for-agent` and have
 no open blockers, lowest number first, which is the order `to-tickets` creates them in. The
-ticket and the parent spec make up the brief, so there is no grilling. `/factory:run` with no
-argument goes through the backlog and writes each brief from the config's Decision sources.
-Either way, a question nothing answers parks the job for a human instead of guessing. An
-unattended run never deploys, tags or releases.
+ticket and the parent spec make up the brief. `/factory:run` with no argument goes through the
+backlog. No run ever deploys, tags or releases.
 
 ## License
 

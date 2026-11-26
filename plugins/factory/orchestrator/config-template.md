@@ -22,14 +22,13 @@ agent read it before they act. Each `##` section is read by name, so keep the he
 - Reviewers: security, ux, ui, code
 - Max rework: 2
 - Push: ask
-  <!-- ask: ask the owner after each merge (an unattended run never asks: it does not push).
+  <!-- ask: ask the owner after each merge (in an unattended run: no push).
        after-merge: push the default branch, and the gate record when there is one, after each
        merge. never: the owner pushes. -->
-- Unattended: off
-  <!-- off: `/factory:run` refuses. on: `/factory:run` may merge jobs without the owner. -->
 - Unattended on escalation: stop
-  <!-- stop: a job that needs a human stops the run. skip: the run takes the next item that does
-       not depend on it. -->
+  <!-- The default offered when an operator picks an unattended run (the mode itself is asked
+       every run, never set here). stop: a job that needs a human stops the run. skip: the run
+       takes the next item that does not depend on it. -->
 - Max run jobs: 12
 
 ## Docs
