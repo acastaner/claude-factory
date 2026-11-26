@@ -1,0 +1,95 @@
+# Factory config
+
+This file tells the factory plugin how this repository works. The orchestrator and every factory
+agent read it before they act. Each `##` section is read by name, so keep the headings. Write
+`none` in a section that does not apply; never delete one.
+
+## Project
+
+<One paragraph: what this repo is, who uses it, and the stack. The agents start here.>
+
+## Knobs
+
+- Default branch: master
+- Checkout: worktree
+  <!-- worktree: each job gets `.worktrees/<id>` on `feature/<id>` (add `.worktrees/` to
+       .gitignore); the main checkout stays on the default branch.
+       main: the builder works in the main checkout on `feature/<id>`; one job at a time. -->
+- Job records: ignore
+  <!-- ignore: `factory/board.json` and `factory/jobs/` are git-ignored; the GitHub issue and the
+       merge commit are the durable record.
+       commit: the job folder and the board are committed on the default branch after the merge. -->
+- Reviewers: security, ux, ui, code
+- Max rework: 2
+- Push: ask
+  <!-- ask: ask the owner after each merge (an unattended run never asks: it does not push).
+       after-merge: push the default branch, and the gate record when there is one, after each
+       merge. never: the owner pushes. -->
+- Unattended: off
+  <!-- off: `/factory:run` refuses. on: `/factory:run` may merge jobs without the owner. -->
+- Unattended on escalation: stop
+  <!-- stop: a job that needs a human stops the run. skip: the run takes the next item that does
+       not depend on it. -->
+- Max run jobs: 12
+
+## Docs
+
+<The documents agents read before they work, each with a word on when: mission, architecture,
+glossary, ADR folder, design system, coding standards. Paths only.>
+
+## Decision sources
+
+<For an unattended run of a backlog item, the documents that answer design questions without the
+owner (decision logs, ADRs, the current behaviour of some part of the app). `none` means every
+backlog item needs a grilling, so an unattended run takes tickets only.>
+
+## Verify narrowly
+
+<The commands the builder runs to test what it touched, per area: a suite, a project, a filter.
+Not the whole gate.>
+
+## Gate
+
+<The clean-room check that every merged tree must pass, or `none`.>
+
+- Run: <command, run from the job's checkout, e.g. `./tools/local-ci/run.sh`>
+- Already gated: <command that exits 0 when HEAD already carries a pass record, or `none`>
+- Verdict file: <path the run writes its summary to, or `none`>
+- Push record: <ref to push beside the default branch, e.g. `refs/notes/gate`, or `none`>
+- Flakes: <how to recognise a flake worth one rerun on the same commit, or `none`>
+
+## UI
+
+<Where UI code lives (paths or globs), the skill or design doc to load before writing UI, and how
+the builder takes screenshots for a change that draws something. `none` if the repo has no UI;
+then drop `ui` and `ux` from Reviewers if nothing user-facing exists either.>
+
+## Review: security
+
+<This repo's security rules for the security reviewer: authorization model, data scoping, secrets,
+privacy and data-protection seams, accepted risks to ignore.>
+
+## Review: ux
+
+<What the UX reviewer checks: user-facing paths, units and dates, accessibility, copy and voice.>
+
+## Review: ui
+
+<What the UI reviewer checks: tokens, primitives, theming, layout, the design doc's sections.>
+
+## Review: code
+
+<Coding standards, test framework and libraries (allowed and forbidden), conventions.>
+
+## Approval
+
+<Repo-specific checks the approver adds to its standard ones.>
+
+- Protected files: <paths that change only when the brief says the owner asked>
+- Escalate on: <e.g. a migration that drops a column, a new dependency the spec does not name, a
+  change to a settled decision>
+
+## Commits
+
+<Message style and trailer, e.g. `<Title>: <what changed> (#<issue>)`, ending with a
+Co-Authored-By line.>

@@ -1,0 +1,15 @@
+{
+  "name": "claude-factory",
+  "owner": { "name": "Arnaud Castaner" },
+  "metadata": {
+    "description": "A software factory for Claude Code: grill, spec, build, parallel reviews, gate, approve, merge."
+  },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Runs a feature through grill, spec, build, four parallel reviews, an optional clean-room gate and an approver, then merges it or parks it for a human. Attended or unattended.",
+      "category": "development"
+    }
+  ]
+}
