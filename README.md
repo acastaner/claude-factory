@@ -15,7 +15,7 @@ it can merge unattended, and your test gate runs on what it approved before the 
 
 | Stage | Who | Output |
 |---|---|---|
-| Grill | You and Claude | `brief.md`: what to build, the decisions made |
+| Grill | You and Claude | `brief.md`: what to build, the decisions made (`/factory:start`: an epic's spec and tickets instead) |
 | Spec | `spec-writer` | `spec.md` with acceptance criteria, a GitHub issue |
 | Build | `builder` | Commits on `feature/<id>`, test-first |
 | Review | `security`, `ux`, `ui`, `code`, in parallel | `PASS` or `CHANGES` each |
@@ -57,6 +57,26 @@ installed.
 
 ## Day to day
 
+### Start from an idea
+
+```
+/factory:start
+/factory:start I'd like users to be able to share a session with a coach
+/factory:start --unattended Rate-limit the public API
+```
+
+Explain what you want, in as many messages as you like. Claude grills you on it, and early on
+proposes whether it is **one feature** or an **epic** (several slices that each ship on their
+own); you decide. Once the grilling is settled:
+
+- **Feature**: it becomes one job, briefed from the grilling, and runs the loop below.
+- **Epic**: `/to-spec` publishes the spec as a GitHub issue, `/to-tickets` splits it into
+  sub-issues (you approve the breakdown), then it offers to build them now, as `/factory:run #<spec>`
+  would, or later.
+
+The grilling always happens with you. Attended or unattended is asked after it, for the build,
+so `--unattended` means "grill me, then I walk away".
+
 ### Build one feature
 
 ```
@@ -75,8 +95,8 @@ Add one line per feature to `factory/backlog.md`, then:
 
 ### Ship a planned epic
 
-Write the spec with `/to-spec` and split it into sub-issues with `/to-tickets`. The factory takes
-the ones labelled `ready-for-agent`:
+`/factory:start` does this for you. By hand: write the spec with `/to-spec` and split it into
+sub-issues with `/to-tickets`. The factory takes the ones labelled `ready-for-agent`:
 
 ```
 /factory:run #40   all open sub-issues of #40, in dependency order
@@ -102,7 +122,8 @@ with a note:
 
 ## Attended or unattended
 
-Each `job`, `next` and `run` asks how you want to run it. Add `--attended` or `--unattended` to
+Each `start`, `job`, `next` and `run` asks how you want to run it (`start` asks after the
+grilling). Add `--attended` or `--unattended` to
 skip the question.
 
 | | Attended | Unattended |
@@ -119,6 +140,7 @@ In either mode, the factory never deploys, tags or cuts a release.
 | Command | Does |
 |---|---|
 | `/factory:init` | Set up the factory in this repo |
+| `/factory:start [idea]` | Explain what you want; grilled into a job or an epic, then built |
 | `/factory:job <feature>` or `#<issue>` | Run one feature |
 | `/factory:next` | Run the next backlog item |
 | `/factory:run [#<parent>]` | Run the backlog, or every sub-issue of a parent |

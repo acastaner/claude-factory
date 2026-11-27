@@ -8,7 +8,7 @@
     {
       "name": "factory",
       "source": "./plugins/factory",
-      "description": "Runs a feature through grill, spec, build, four parallel reviews and an approver, then an optional clean-room gate, and merges it or parks it for a human. Attended or unattended.",
+      "description": "Start from an idea in your own words: grilled into one feature or an epic of tickets. Runs each feature through spec, build, four parallel reviews and an approver, then an optional clean-room gate, and merges it or parks it for a human. Attended or unattended.",
       "category": "development"
     }
   ]

@@ -62,7 +62,7 @@ factory up here. Show the owner each file before writing it; change nothing outs
    `.gitignore`, and `.claude/settings.json` if step 1 changed it (`Factory: set up`). Do not push.
 6. Tell the owner that starting a factory command is their go-ahead for the factory to branch,
    commit and merge into the default branch (never to push unless Push says so), and that
-   untracked files are left alone. Then the commands: `/factory:job <feature>`, `/factory:next`, `/factory:status`,
+   untracked files are left alone. Then the commands: `/factory:start` (the usual way in: explain what you want, and it grills you and makes it a job or an epic), `/factory:job <feature>`, `/factory:next`, `/factory:status`,
    `/factory:approve <id>`, `/factory:rework <id> <note>`, `/factory:run [#parent]`, and that
-   job, next and run ask each time whether the run is attended or unattended (or take
+   start, job, next and run ask each time whether the run is attended or unattended (or take
    `--attended` / `--unattended`).

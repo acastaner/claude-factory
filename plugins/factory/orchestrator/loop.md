@@ -14,8 +14,8 @@ consent to push (the config's Push decides), tag, release or deploy.
 
 ## Mode
 
-Every `/factory:job`, `/factory:next` and `/factory:run` runs in one of two modes, chosen by the
-operator **for that run**, never by the config:
+Every `/factory:start`, `/factory:job`, `/factory:next` and `/factory:run` runs in one of two
+modes, chosen by the operator **for that run**, never by the config:
 
 - **attended**: the operator is here. The job is grilled (step 3), and an escalation stops and
   tells them.
@@ -29,13 +29,14 @@ the run will take (the feature, the backlog line, or the parent and how many tic
 takeable). For an unattended run, ask in the same call what to do on an escalation, `stop` or
 `skip` (default: the config's `Unattended on escalation`). A `/factory:run #<parent>` with a Gate
 also asks, in the same call, how to gate the tickets (see "Gate per ticket or per spec"). These
-are the run's last questions.
+are the run's last questions. `/factory:start` is the exception: it always grills the owner
+first, and asks the mode only after the grilling, for the work that follows.
 Record `mode=<mode>` on each job the run opens, and put `Mode: <mode>` as brief.md's second line.
 A job resumed by `/factory:approve` or `/factory:rework` keeps its recorded mode.
 
 ```
                    ┌──────────────────┐
-                   │     feature      │ ◄── /factory:job <feature> | /factory:next
+                   │     feature      │ ◄── /factory:start | /factory:job <feature> | /factory:next
                    │      grill       │     brief.md   (/factory:run: from the ticket or the
                    │   (owner + you)  │                 decision sources, no grilling)
                    └─────────┬────────┘
