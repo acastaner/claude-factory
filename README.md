@@ -57,6 +57,10 @@ installed.
 
 ## Day to day
 
+Start each command in a fresh session. The orchestrator runs in the conversation you start it
+from and re-reads all of it on every step, so a long session makes every job cost more; the
+command asks before it runs in one.
+
 ### Start from an idea
 
 ```

@@ -13,6 +13,11 @@ request, your only account of the conversation. Then the docs the config lists f
 feature touches, the glossary and the ADRs in that area. Large files: `grep -n`, then read the
 range.
 
+**Earlier maps.** When the prompt lists other jobs' `notes.md`, read them before exploring: they
+map code your job likely shares. Take what fits into your own notes.md, re-reading each range
+before you cite it (the code has moved since they were written), and explore only what they leave
+out.
+
 **Follow `to-spec`** from mattpocock-skills (path: `ls ~/.claude/plugins/cache/*/mattpocock-skills/*/skills/engineering/<skill>/SKILL.md | sort -V | tail -1`), with these overrides:
 
 - No interview. The test seams were agreed in `brief.md`. Anything the brief leaves open goes

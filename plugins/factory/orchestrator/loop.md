@@ -197,6 +197,9 @@ claude plugin install mattpocock-skills@claude-plugins-official --scope project
 Change it only through
 `python3 ${FACTORY_ORCHESTRATOR}/board.py <job-id> key=value ...` (its docstring lists the keys),
 where `${FACTORY_ORCHESTRATOR}` is the directory this file is in. `/factory:status` prints it.
+One call takes every key a step changes. Put that call in the same Bash command as the step's
+next shell work (`python3 .../board.py <id> stage=review head=<sha> && mkdir -p <job>/round-2`),
+never in a tool call of its own: each call is a turn that re-reads the whole conversation.
 
 ```json
 { "jobs": [ {
@@ -228,6 +231,16 @@ The commands' SKILL.md files call these by number.
    files are allowed and left alone), `git pull --ff-only` succeeds, and no job on the board is in `spec`,
    `build`, `review`, `gate` or `approve` (`integrating` and `integrated` do not block). Otherwise
    stop and say why.
+
+   **Fresh context.** Every step of every job runs in this conversation, and each one re-reads
+   all of it, so whatever the conversation already holds is paid again on every step. A run
+   started after a day of other work in the same session spent nearly half its tokens re-reading
+   that work. If the conversation holds anything besides this command (an earlier task, a design
+   session, another run), ask with AskUserQuestion before any other question: "This conversation
+   already holds other work, which every factory step re-reads. Start this in a new session?",
+   options "New session (recommended)" and "Continue here". On a new session, stop and give the
+   owner the command line to paste there. `/factory:approve` and `/factory:rework` resuming a job
+   this conversation's own run stopped count as this command.
 2. **Open the job.** `id` = `f` plus one more than the highest three-digit number among the
    board's `f` jobs and `factory/jobs/f*` (first is `f001`), plus a kebab slug of at most four
    words, e.g. `f007-csv-export`. The `f` keeps job ids apart from a repo's own numbered plans or
@@ -268,8 +281,10 @@ The commands' SKILL.md files call these by number.
    - All end with: "A decision this brief does not settle goes under Open questions in spec.md;
      the approver escalates on it. Never guess. Glossary and ADR edits need the owner: list them
      as open questions, never make them."
-4. **Spec.** Stage `spec`. Spawn `factory:spec-writer`. Read `Issue: #<N>` from spec.md's first
-   line into `issue`.
+4. **Spec.** Stage `spec`. Spawn `factory:spec-writer`. In a run over a parent's tickets the
+   prompt also lists the `notes.md` path of every earlier job of that parent that has one
+   (`source` starting `run <parent>:`), newest first: those maps cover code this ticket likely
+   shares. Read `Issue: #<N>` from spec.md's first line into `issue`.
 5. **Build.** Stage `build`, `newround=1`, `base` = `git rev-parse <target>`. Spawn
    `factory:builder` with the Agent tool's `name` set to `builder-<id>`; record it in `builder`.
    Prompt: "round 1: build from spec.md". Expect build.md, and `git status --porcelain` in the
