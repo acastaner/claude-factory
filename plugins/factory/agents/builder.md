@@ -22,6 +22,9 @@ Work only in the checkout. Before any change, `git -C <checkout> branch --show-c
      the code.
    - Test narrowly, with the config's Verify narrowly commands. The orchestrator runs the gate,
      never you. A check that cannot run on this host is a gap, never a pass: say so in build.md.
+   - Every build or test command runs capped (loop.md, Rules, "Builds and tests never take the
+     whole machine"): a repo script that caps itself as it is, anything else under the config's
+     CPU cap prefix.
    - Skip implement's final code-review step: the factory's reviewers run after you.
    - UI work: load what the config's UI section names before the first line of UI code.
    - Docs that describe the behaviour you change are updated in the same change.

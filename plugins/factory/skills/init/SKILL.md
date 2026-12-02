@@ -43,6 +43,9 @@ factory up here. Show the owner each file before writing it; change nothing outs
    pick). Defaults: Job records `ignore`, Push `ask`, Unattended on escalation `stop`, Run gate
    `ticket`, the Gate's Narrow `verify`. A repo without UI: Reviewers
    `security, code`, UI `none`. Keep the HTML comments.
+   **CPU cap** (a standing rule, loop.md Rules): keep the template's CPU cap knob. If the
+   repo's gate script does not honour `GATE_CPUS`, write the Gate's Run with the CPU cap prefix
+   and tell the owner the script should cap itself (the clean-room gate runbook, §1.12).
 3. **Scaffold.** `factory/backlog.md`:
 
    ```markdown

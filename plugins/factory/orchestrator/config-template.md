@@ -36,6 +36,10 @@ agent read it before they act. Each `##` section is read by name, so keep the he
        into the default branch. spec: a narrow gate per ticket on a spec branch, then the full
        gate once on that branch before it merges. -->
 - Max run jobs: 12
+- CPU cap: `systemd-run --user --scope --quiet --collect -p CPUQuota=$(( $(nproc) * 50 ))% -p CPUWeight=20 --`
+  <!-- The prefix for every build or test command the factory runs that does not cap itself:
+       half the cores at most, at a low CPU weight, so the owner's desktop stays usable. Tune
+       the quota here; never remove the cap. -->
 
 ## Docs
 
@@ -57,7 +61,8 @@ Not the whole gate.>
 
 <The clean-room check that every merged tree must pass, or `none`.>
 
-- Run: <command, run from the job's checkout, e.g. `./tools/local-ci/run.sh`>
+- Run: <command, run from the job's checkout, e.g. `./tools/local-ci/run.sh`. It must cap its
+  own CPU (`GATE_CPUS`, see the clean-room gate runbook §1.12) or start with the CPU cap prefix>
 - Already gated: <command that exits 0 when HEAD already carries a pass record, or `none`: then
   the factory trusts its own gate.md for the exact commit it ran on>
 - Verdict file: <path the run writes its summary to, or `none`>

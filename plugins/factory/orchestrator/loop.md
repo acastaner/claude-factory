@@ -132,6 +132,12 @@ Job files always live in the **main checkout's** `factory/`, never in a worktree
    owner having started the command (see Consent).
 7. Untracked files are the owner's. No agent stages, commits, moves or deletes a file that was
    untracked at preflight. `worktree` mode does not carry them into the job's checkout.
+8. **Builds and tests never take the whole machine.** The owner works on the same host while
+   the factory runs. The gate's Run and Narrow, and every Verify narrowly command, run capped:
+   at most half the cores, at a low CPU weight. A repo script that caps itself (its local-gate
+   `run.sh` honouring `GATE_CPUS`) runs as it is. Any other build or test command runs under
+   the config's CPU cap prefix (Knobs; absent: `systemd-run --user --scope --quiet --collect -p CPUQuota=$(( $(nproc) * 50 ))% -p CPUWeight=20 --`), e.g. `<prefix> dotnet test …`. A host
+   without a systemd user manager runs uncapped and says so in build.md or gate.md.
 
 ## mattpocock-skills
 

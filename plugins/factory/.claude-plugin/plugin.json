@@ -1,6 +1,6 @@
 {
   "name": "factory",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "A software factory: describe an idea, get grilled into a feature or an epic, then spec, build, parallel reviews, approver, optional gate, merge. Per-repo behaviour lives in .claude/factory.md. Built on mattpocock-skills.",
   "author": { "name": "Arnaud Castaner" },
   "repository": "https://github.com/acastaner/claude-factory",
