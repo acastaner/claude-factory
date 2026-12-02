@@ -18,4 +18,4 @@ Job: $ARGUMENTS. Only for a job in `needs-human`; otherwise say its stage and st
 3. Append to decision.md: `Approved by the owner with /factory:approve on <date>.`; set
    `approvedBy=owner` on the board.
 4. Merge by the job's kind: target `<main>`: Merge; target a spec branch: Merge into a spec
-   branch; a spec job (`source` `run <parent>: spec`): Spec merge. All steps.
+   branch (spec-runs.md); a spec job (`source` `run <parent>: spec`): Spec merge (spec-runs.md). All steps.
