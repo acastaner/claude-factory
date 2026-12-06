@@ -65,12 +65,12 @@ A job resumed by `/factory:approve` or `/factory:rework` keeps its recorded mode
                              ▼ APPROVE                      │
                    ┌──────────────────┐   FAIL:             │
                    │       gate       ├─────────────────────┘
-                   │  (if configured) │   resume builder (Max rework, then needs-human)
+                   │  (if configured) │   fresh builder (Max rework, then needs-human)
                    └─────────┬────────┘
                              ▼ PASS
                    ┌──────────────────┐
-                   │  merge to main   │
-                   └──────────────────┘
+                   │  merge to main   │     (session mode: ready to merge, the owner of
+                   └──────────────────┘      the main checkout merges)
 
   approver ESCALATE (no gate run) ──► needs-human ◄── /factory:approve | /factory:rework
 ```
@@ -90,13 +90,14 @@ example `builder`) wins over the plugin's: spawn it instead.
 | Agent | Writes |
 |---|---|
 | `factory:spec-writer` | `spec.md`, `notes.md`, the GitHub issue |
-| `factory:builder` | commits on `feature/<id>`, `build.md`, `shots/` |
+| `factory:builder` | commits on the job's branch, `build.md`, `shots/` |
 | `factory:reviewer-<axis>`, one per Reviewers entry | `round-N/review-<axis>.md` |
 | `factory:approver` | `decision.md` |
 
 Every spawn prompt carries pointers, never pasted content: the job folder's absolute path, the
-checkout path (the worktree, or the repo root in `main` mode), the round folder and the diff range
-where they apply, and the path of the config. Agents never see this conversation.
+checkout path (the worktree, the repo root in `main` mode, the session's checkout in `session`
+mode), the job's branch, the round folder and the diff range where they apply, and the path of
+the config. Agents never see this conversation.
 
 ## Files
 
@@ -114,7 +115,9 @@ where they apply, and the path of the config. Agents never see this conversation
 | `jobs/<id>/round-N/gate.md` | orchestrator: verdict, `Scope: full\|narrow`, `Commit: <hash>` | `GATE: PASS` or `GATE: FAIL` |
 | `jobs/<id>/decision.md` | approver (orchestrator when reworks run out) | `APPROVE` or `ESCALATE` |
 
-Job files always live in the **main checkout's** `factory/`, never in a worktree.
+Job files live in the **main checkout's** `factory/`, never in a `.worktrees/` worktree. In
+`session` mode they live in the session's own checkout's `factory/`: that checkout is the only
+one the session owns.
 
 ## Rules
 
@@ -138,6 +141,10 @@ Job files always live in the **main checkout's** `factory/`, never in a worktree
    `run.sh` honouring `GATE_CPUS`) runs as it is. Any other build or test command runs under
    the config's CPU cap prefix (Knobs; absent: `systemd-run --user --scope --quiet --collect -p CPUQuota=$(( $(nproc) * 50 ))% -p CPUWeight=20 --`), e.g. `<prefix> dotnet test …`. A host
    without a systemd user manager runs uncapped and says so in build.md or gate.md.
+9. **No agent outlives its job.** When a job leaves the loop (`merged`, `integrated`, `ready` or
+   `needs-human`), stop `builder-<id>` with TaskStop, and every other agent this job started that
+   is still running. A job that comes back (`/factory:rework`, `/factory:approve`) gets a fresh
+   builder (step 8).
 
 ## mattpocock-skills
 
@@ -182,8 +189,9 @@ never in a tool call of its own: each call is a turn that re-reads the whole con
 ```
 
 `stage`: `grill`, `spec`, `build`, `review`, `gate`, `approve`, `needs-human`, `merged`, plus
-`integrating` (a spec job collecting tickets) and `integrated` (a ticket merged into a spec branch,
-not yet on `<main>`). A chip is `pending`, `PASS` or `CHANGES`; `gate` is `null`, `skipped`,
+`integrating` (a spec job collecting tickets), `integrated` (a ticket merged into a spec branch,
+not yet on `<main>`) and `ready` (`session` mode: approved and gated, waiting for whoever owns the
+main checkout to merge it). A chip is `pending`, `PASS` or `CHANGES`; `gate` is `null`, `skipped`,
 `running`, `PASS` or `FAIL`. `target` is the branch the job merges into (absent: `<main>`);
 `gateScope` is `full` or `narrow` (absent: `full`).
 
@@ -197,6 +205,14 @@ The commands' SKILL.md files call these by number.
    files are allowed and left alone), `git pull --ff-only` succeeds, and no job on the board is in `spec`,
    `build`, `review`, `gate` or `approve` (`integrating` and `integrated` do not block). Otherwise
    stop and say why.
+
+   **`session` checkout** (Checkout is `session`): the session runs in a checkout made for it,
+   such as a Claude Code worktree on its own branch. `git branch --show-current` prints `<main>`:
+   the job runs exactly as in `main` mode, and every `main` mode rule below applies. Any other
+   branch is the **session branch**, and `session` mode below means this case: the checks above
+   run in this checkout, except the on-`<main>` check and `git pull`. Then, if
+   `git merge-base --is-ancestor <main> HEAD` fails, `git merge --ff-only <main>`; if that fails
+   (the branches diverged), stop and say so.
 
    **Fresh context.** Every step of every job runs in this conversation, and each one re-reads
    all of it, so whatever the conversation already holds is paid again on every step. A run
@@ -216,6 +232,9 @@ The commands' SKILL.md files call these by number.
    - `worktree`: `git worktree add -b feature/<id> .worktrees/<id> <target>`; `checkout` =
      `.worktrees/<id>`.
    - `main`: `git checkout -b feature/<id> <target>`; `checkout` = `.`.
+   - `session`: no new branch and no worktree. The job works on the session branch as it is:
+     `branch` = the session branch, `checkout` = `git rev-parse --show-toplevel`. A job id the
+     start prompt names is used as given (parallel sessions each have their own board).
    `<target>` is the job's `target`: `<main>`, or the spec branch in a spec-gated run.
    A feature given as `#N` is that existing issue:
    `gh issue view <N> --json number,title,body,labels,comments`.
@@ -244,13 +263,24 @@ The commands' SKILL.md files call these by number.
      needs the owner, so the job goes to `needs-human` with that as the reason, unless the
      ticket or the decision sources already settle it and the brief cites where (attended:
      settle it with the operator instead).
-   - All end with: "A decision this brief does not settle goes under Open questions in spec.md;
-     the approver escalates on it. Never guess. Glossary and ADR edits need the owner: list them
-     as open questions, never make them."
+   - All end with: "A decision this brief does not settle goes under Open questions in spec.md,
+     with your recommended answer; it is settled before the build (step 4a). Never guess.
+     Glossary and ADR edits need the owner: list them as open questions, never make them."
 4. **Spec.** Stage `spec`. Spawn `factory:spec-writer`. In a run over a parent's tickets the
    prompt also lists the `notes.md` path of every earlier job of that parent that has one
    (`source` starting `run <parent>:`), newest first: those maps cover code this ticket likely
    shares. Read `Issue: #<N>` from spec.md's first line into `issue`.
+4a. **Open questions.** Before the build, every Open question in spec.md gets an answer, written
+   under it: `Answer (<orchestrator|owner>): <answer>. Settled by: <the brief or parent line>`.
+   The approver then finds none unanswered. No open questions: step 5.
+   - **Unattended, or any ticket of a run over a parent**: answer each yourself, within brief.md
+     and the parent issue's Implementation and Testing Decisions; the spec-writer's recommendation
+     is usually the answer. Append each to brief.md under `## Decided for the owner` (question,
+     answer, the decision that settles it); the job's report lists them. A question those
+     decisions cannot settle: attended, ask the owner now; unattended, stage `needs-human` with
+     the question as the reason, and escalate (step 10).
+   - **Attended, any other job**: ask the owner now, each question with your recommended answer,
+     and write down their answers.
 5. **Build.** Stage `build`, `newround=1`, `base` = `git rev-parse <target>`. Spawn
    `factory:builder` with the Agent tool's `name` set to `builder-<id>`; record it in `builder`.
    Prompt: "round 1: build from spec.md". Expect build.md, and `git status --porcelain` in the
@@ -259,16 +289,28 @@ The commands' SKILL.md files call these by number.
    every configured reviewer **in one message**. Range: round 1 `<base>...<head>`; later rounds
    the previous round's `head..<head>`, plus the reviewer's own previous review to re-check. As
    each returns, read line 1 of its file and set `reviews.<axis>`.
+   **UI axes on a diff without UI.** When the config's UI section has a `UI paths:` line, and
+   `git diff --name-only <range>` lists no path under any of its prefixes, and neither `ui` nor
+   `ux` said CHANGES last round: spawn neither. Write each configured one's
+   `round-N/review-<axis>.md` yourself, the single line
+   `VERDICT: PASS — no UI change in this diff (skipped)`, and set its chip `PASS`. No `UI paths:`
+   line: spawn them as configured.
    **WAIT FOR ALL:** the round is done only when every configured `review-<axis>.md` exists in
    `round-N/`. Never resume the builder mid-round. A reviewer that returns without its file is
    spawned once more; a second miss escalates (step 10).
 7. **Route.** Any `CHANGES`: rework (step 8) if `reworks` < Max rework, else escalate (step 10).
    All `PASS`: approval, then gate (step 9).
-8. **Rework.** `reworks` + 1, stage `build`. `SendMessage` to `builder-<id>`: "Round N findings
-   are in <job>/round-N/. Fix or decline each blocking finding, commit, append `## Round N fixes`
-   to build.md." If the builder is unreachable (a new session), spawn a fresh `factory:builder`
-   with the same name and prompt: the job's files carry its context. Then `newround=N+1` and
-   review round N+1 (step 6).
+8. **Rework.** `reworks` + 1, stage `build`.
+   - **Review findings** (and `/factory:rework`): `SendMessage` to `builder-<id>`: "Round N
+     findings are in <job>/round-N/. Fix or decline each blocking finding, commit, append
+     `## Round N fixes` to build.md." If the builder is unreachable (a new session, or stopped),
+     spawn a fresh `factory:builder` with the same name and prompt: the job's files carry its
+     context.
+   - **A failed gate**: always a fresh builder. The resumed one carries the whole build in its
+     context, and pays for all of it on every turn of the fix. Stop `builder-<id>` (TaskStop),
+     then spawn `factory:builder` with the same name, prompt: "round N: fix the failed gate.
+     Your context is spec.md, notes.md, build.md and the Failures in round-N/gate.md."
+   Then `newround=N+1` and review round N+1 (step 6).
 9. **Approval, then gate.** **Approval**: stage `approve`, spawn `factory:approver` (its prompt
    names the job's target branch and gate scope), read decision.md's first line. `ESCALATE`:
    step 10, no gate. `APPROVE`: the gate. Config Gate is `none`: `gate=skipped`, go to Merge (a
@@ -284,19 +326,29 @@ The commands' SKILL.md files call these by number.
    `Commit: <the full HEAD hash the gate ran on>`, then the Verdict file's content (full only). **A suspected flake reruns once**, as Flakes describes: move
    the log to `gate-run1.log` and rerun on the same commit; gate.md records both runs. A FAIL
    after that, or any other FAIL, routes like CHANGES (step 7) with gate.md as the builder's
-   input; move the stale decision.md into `round-N/`, and the next all-PASS round goes through
-   Approval again. PASS: Merge (a ticket in a spec-gated run: Merge into a spec branch).
+   input: first append `## Failures` to gate.md, the failing tests' names and error lines picked
+   from gate.log with grep (e.g. `grep -nE 'FAIL|Failed|Error' <job>/round-N/gate.log | head
+   -200`), never the whole log; move the stale decision.md into `round-N/`, and the next
+   all-PASS round goes through Approval again. PASS: Merge (a ticket in a spec-gated run: Merge into a spec branch).
 10. **Escalate.** Stage `needs-human`, `reason` = one line. If decision.md does not exist yet
     (reworks ran out, a reviewer never wrote its file), write it: `ESCALATE`, the round, which
     reviewers still say CHANGES or what failed, and the files to read. With an issue:
     `gh issue comment <issue> --body-file <job>/decision.md`. In `main` mode `git checkout
-    <main>` (the branch stays). Tell the owner the reason and the two commands that move the job
-    on: `/factory:approve <id>` and `/factory:rework <id> <note>`.
+    <main>` (the branch stays). Stop the job's agents (Rule 9). Tell the owner the reason and
+    the two commands that move the job on: `/factory:approve <id>` and
+    `/factory:rework <id> <note>`.
 
 ## Merge
 
 Runs after an approved job's gate passes, and from `/factory:approve`, for a job whose target is
 `<main>`.
+
+**`session` mode does not merge.** The session does not own `<main>`'s checkout; whoever does
+merges. Run step 1 (its gate rule included), then set stage `ready`, stop the job's agents
+(Rule 9), and report **ready to merge**: the branch, HEAD's full hash, the job folder's absolute
+path, and the command to run in the main checkout (the first path `git worktree list` prints):
+`git merge --no-ff <branch> -m "Merge <branch>: <title> (#<issue>)" -m "Closes #<issue>"`.
+Steps 2 to 6 are the merger's.
 
 **The owner looks first** when the repo's CLAUDE.md or AGENTS.md, or the owner, asks to check a
 branch before it merges. Then hold before step 2: leave `feature/<id>` checked out, start the app
@@ -320,4 +372,5 @@ the job stops at `needs-human` with that as its reason. Run step 2 onward when t
 6. Push per the config's Push: `ask` asks the owner (unattended: does not push, and the report
    says so); `after-merge` pushes `<main>`, plus the gate's Push record when set; `never` skips.
    Never push a tag or cut a release.
-7. Report the branch, the merge hash and what the gate covered, or "no gate configured".
+7. Stop the job's agents (Rule 9). Report the branch, the merge hash and what the gate covered,
+   or "no gate configured".

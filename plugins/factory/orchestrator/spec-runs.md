@@ -64,7 +64,7 @@ For a ticket job whose `target` is `spec/<spec-id>`, on APPROVE and from `/facto
    `Closes` acts only when the commit reaches the default branch.
 3. `worktree` mode: `git worktree remove .worktrees/<id>`. `main` mode: `git checkout <main>`.
    Then `git branch -d feature/<id>`.
-4. Board: stage `integrated`, `merge` = the merge hash. With an issue:
+4. Board: stage `integrated`, `merge` = the merge hash. Stop the job's agents (Rule 9). With an issue:
    `gh issue comment <issue> --body "Integrated into spec/<spec-id> at <hash>, narrow gate passed. Lands on <main> when the spec branch passes the full gate."`
 5. No job-record commit and no push yet: both happen at the Spec merge.
 6. Report the merge hash and what the narrow gate covered.
@@ -78,7 +78,7 @@ For a spec job, after its full gate passed (Spec gate, step 4) or from `/factory
    (#<parent>)"`, with one `-m "Closes #<N>"` per `integrated` ticket of this spec.
 3. `worktree` mode: `git worktree remove .worktrees/<id>`. Then `git branch -d spec/<id>`.
 4. Board: the spec job and every `integrated` ticket of it: stage `merged`, `merge` = this merge
-   hash. Close each ticket's issue with its own decision.md (as Merge step 4). Comment on the
+   hash. Stop the spec job's agents (Rule 9). Close each ticket's issue with its own decision.md (as Merge step 4). Comment on the
    parent with the merge hash, the tickets it carries and what the gate covered; close the parent
    only when none of its sub-issues is left open.
 5. Job records `commit`: commit every job folder of this spec and the board (`Factory: <id>

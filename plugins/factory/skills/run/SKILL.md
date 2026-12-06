@@ -30,7 +30,9 @@ parent is being resumed (spec-runs.md → "Choosing the gate").
 1. **Preflight** (step 1). Tickets: the parent exists
    (`gh issue view <parent> --json number,title,body,state`). After the questions, a `spec` run
    opens or resumes its spec job (spec-runs.md → "The spec job").
-2. **Next item.** Stop (step 6 below) when this run has opened Max run jobs jobs.
+2. **Next item.** Stop (step 6 below) when this run has opened Max run jobs jobs. In `session`
+   mode on a session branch (loop.md, step 1) the session owns one branch, so the run takes one
+   item and stops.
    - **Tickets.** List the parent's open sub-issues and, for each in ascending number, its open
      blockers:
 
@@ -64,7 +66,8 @@ parent is being resumed (spec-runs.md → "Choosing the gate").
 
 Whether tickets were gated per ticket or per spec. Every job this run opened, in order: the
 ticket or backlog line, the branch, the merge hash and what the gate covered (narrow or full), or
-the reason it stopped. A `spec` run then gives the spec branch: merged into `<main>` with its
+the reason it stopped, and the open questions answered for the owner (brief.md → Decided for
+the owner). A `spec` run then gives the spec branch: merged into `<main>` with its
 hash and full gate, or still `integrating` with the tickets in it and what is left; a job that merged only docs reads "docs only,
 nothing built". Then what is left: open tickets with their blockers, or unchecked backlog lines.
 Then **which merged jobs change UI**, each with its `shots/` folder: screenshots use fixtures, so

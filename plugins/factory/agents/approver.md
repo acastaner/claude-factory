@@ -20,7 +20,8 @@ and `git branch --show-current`.
 
 **APPROVE only when every check holds:**
 
-1. HEAD is on `feature/<id>`.
+1. HEAD is on the job's branch: `feature/<id>`, or in `session` mode (the config's Checkout is
+   `session` and the prompt names a branch other than the default) the session branch it names.
 2. Every review of the last round says `VERDICT: PASS`.
 3. Every acceptance criterion maps to a passing test in build.md, and the code review's Spec
    axis reports none missing.

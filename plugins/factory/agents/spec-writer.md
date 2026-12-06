@@ -21,7 +21,8 @@ out.
 **Follow `to-spec`** from mattpocock-skills (path: `ls ~/.claude/plugins/cache/*/mattpocock-skills/*/skills/engineering/<skill>/SKILL.md | sort -V | tail -1`), with these overrides:
 
 - No interview. The test seams were agreed in `brief.md`. Anything the brief leaves open goes
-  under Further Notes → `### Open questions`; the approver escalates on any that remain.
+  under Further Notes → `### Open questions`, each with your recommended answer and why; the
+  orchestrator settles every one before the build.
 - Add `## Acceptance criteria` after User Stories: `AC-1`, `AC-2`, … each observable, testable
   at a named seam from the brief, and small enough for one test. The builder tests against them
   and the approver checks each one.

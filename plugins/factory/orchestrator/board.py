@@ -4,7 +4,9 @@
   python3 board.py <job-id> key=value ...    update one job
   python3 board.py --show                    print every job as a table
 
-Run from the repo root (the main checkout). A missing job is created at stage `grill`. Values
+Run from anywhere in the checkout that holds the job files (the main checkout; in `session`
+mode, the session's checkout): the board is `<git top level>/factory/board.json`, so a call from
+a job or round folder writes the same board. A missing job is created at stage `grill`. Values
 parse as JSON when they can (`round=2`, `gate=null`, `issue=675`), else stay strings
 (`stage=review`, `head=4c1e9a2f`).
 
@@ -21,9 +23,20 @@ Stamps `updated` (UTC) and prints the job's stage, round, chips and gate.
 import datetime
 import json
 import os
+import subprocess
 import sys
 
-PATH = "factory/board.json"
+
+def board_path():
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("board.py: not inside a git checkout")
+    return os.path.join(top, "factory", "board.json")
+
+
+PATH = board_path()
 DEFAULT_REVIEWERS = ["security", "ux", "ui", "code"]
 
 

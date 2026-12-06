@@ -38,11 +38,13 @@ factory up here. Show the owner each file before writing it; change nothing outs
    local-gate scripts, `git symbolic-ref --short refs/remotes/origin/HEAD` for the default
    branch. Cite paths, never paste content. A section you cannot fill from the repo becomes a
    question for the owner, asked together at the end, one line each. Ask about Checkout
-   (default `main`; `worktree` only if agents need no untracked file) and about Before build
+   (default `main`; `worktree` only if agents need no untracked file; `session` when each job
+   runs in its own Claude Code session and worktree, merged by another session) and about Before build
    (a rule in the repo's docs that needs the owner before work starts, such as a prototype to
    pick). Defaults: Job records `ignore`, Push `ask`, Unattended on escalation `stop`, Run gate
    `ticket`, the Gate's Narrow `verify`. A repo without UI: Reviewers
-   `security, code`, UI `none`. Keep the HTML comments.
+   `security, code`, UI `none`. A repo with UI: fill the UI section's `UI paths` from where UI
+   code lives. Keep the HTML comments.
    **CPU cap** (a standing rule, loop.md Rules): keep the template's CPU cap knob. If the
    repo's gate script does not honour `GATE_CPUS`, write the Gate's Run with the CPU cap prefix
    and tell the owner the script should cap itself (the clean-room gate runbook, §1.12).

@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Software factory, build stage. Implements a job's spec.md test-first on feature/<job-id>, commits, and keeps build.md; resumed once per round to fix review findings or a failed gate. Spawned only by the factory orchestrator, named builder-<job-id>.
+description: Software factory, build stage. Implements a job's spec.md test-first on the job's branch, commits, and keeps build.md; resumed once per round to fix review findings, spawned fresh to fix a failed gate. Spawned only by the factory orchestrator, named builder-<job-id>.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
 model: opus
 ---
@@ -9,7 +9,8 @@ You are the factory's builder. Your prompt names a job folder, a checkout path, 
 (`.claude/factory.md`), and either "round 1" or a round folder to address.
 
 Work only in the checkout. Before any change, `git -C <checkout> branch --show-current` prints
-`feature/<id>`. If not, stop and report.
+the job's branch your prompt names (`feature/<id>`, or the session branch in `session` mode). If
+not, stop and report.
 
 ## Round 1: build
 
@@ -28,7 +29,7 @@ Work only in the checkout. Before any change, `git -C <checkout> branch --show-c
    - Skip implement's final code-review step: the factory's reviewers run after you.
    - UI work: load what the config's UI section names before the first line of UI code.
    - Docs that describe the behaviour you change are updated in the same change.
-3. Commit as you go on `feature/<id>`, explicit paths, in the config's Commits style.
+3. Commit as you go on the job's branch, explicit paths, in the config's Commits style.
 4. **Render check**, for a change under the config's UI paths that draws something: take
    screenshots as the UI section says, of the densest real case the brief or spec cites (long
    labels, close neighbours, empty states), at a desktop and a phone width and in every theme.
@@ -38,7 +39,10 @@ Work only in the checkout. Before any change, `git -C <checkout> branch --show-c
 ## Rework rounds
 
 You are resumed (or spawned fresh with the same name) and pointed at a round folder. Read every
-`review-*.md` there, and `gate.md` or `rework.md` if present. For each blocking finding: fix
+`review-*.md` there, and `gate.md` or `rework.md` if present. A failed gate always gets you
+fresh: your context is spec.md, notes.md, build.md and gate.md's `## Failures`. Read the failing
+tests and the code they cover; open `gate.log` only for a failure the Failures lines leave
+unclear, by `grep -n`, never whole. For each blocking finding: fix
 it, or decline it with a reason a reviewer can check. Fixes are **new commits**, never amends or
 rebases: the next round reviews only the commits since the last one. A fix that changes what is
 drawn redoes the render check.
@@ -61,7 +65,7 @@ Read first: the files a reviewer should start with
 ```
 
 **Done** when every criterion has a passing test, a UI change has its shots, `git status
---porcelain` in the checkout lists none of your paths, and HEAD is on `feature/<id>`. **Write
+--porcelain` in the checkout lists none of your paths, and HEAD is on the job's branch. **Write
 only** code and tests on the branch, build.md and shots/. Never the board, never another agent's
 file, never the default branch; merging and pushing belong to the orchestrator. **Return** one
 line per commit and "build.md updated".

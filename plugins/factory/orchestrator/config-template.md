@@ -15,7 +15,11 @@ agent read it before they act. Each `##` section is read by name, so keep the he
   <!-- main: the builder works in the main checkout on `feature/<id>`; one job at a time.
        worktree: each job gets `.worktrees/<id>` on `feature/<id>` (add `.worktrees/` to
        .gitignore); the main checkout stays on the default branch. A worktree has no untracked
-       files, so pick it only if agents need nothing that is untracked. -->
+       files, so pick it only if agents need nothing that is untracked.
+       session: each job runs in a session that already sits in its own checkout on its own
+       branch (a Claude Code worktree, one session per ticket); the job uses that branch as it
+       is, keeps its files in that checkout's `factory/`, and stops at "ready to merge": whoever
+       owns the main checkout merges. A session on the default branch runs as `main`. -->
 - Job records: ignore
   <!-- ignore: `factory/board.json` and `factory/jobs/` are git-ignored; the GitHub issue and the
        merge commit are the durable record.
@@ -82,6 +86,10 @@ unattended runs park the job unless the ticket or a decision source settles it. 
 <Where UI code lives (paths or globs), the skill or design doc to load before writing UI, and how
 the builder takes screenshots for a change that draws something. `none` if the repo has no UI;
 then drop `ui` and `ux` from Reviewers if nothing user-facing exists either.>
+
+- UI paths: <comma-separated path prefixes, e.g. `web/, docs/ui`>
+  <!-- A review round whose diff touches none of them skips the ui and ux reviewers and records
+       them as PASS. Leave the line out to run them on every round. -->
 
 ## Review: security
 

@@ -114,6 +114,15 @@ With a gate, the run asks how to gate the tickets (or pass `--gate=ticket` / `--
   once on that branch, and only then does it merge into your default branch. A run that stops
   halfway leaves the spec branch waiting; `/factory:run #40` again picks it up.
 
+### One session per ticket
+
+With `Checkout: session`, each ticket runs `/factory:job #<N>` in its own Claude Code session,
+already in a worktree on its own branch. The job uses that branch as it is, keeps its files in
+that worktree's `factory/`, and brings the branch up to date with your default branch first. It
+does not merge: when the job is approved and gated it reports "ready to merge" with the branch
+and the merge command, and the session that owns your main checkout merges. A session started on
+the default branch runs as `main`.
+
 ### Unblock a job
 
 `/factory:status` shows which jobs wait for you and why. Approve one as it is, or send it back
@@ -134,7 +143,7 @@ skip the question.
 |---|---|---|
 | Use it when | You are at the keyboard | You walk away |
 | Brief | Claude grills you | Built from the ticket or your docs |
-| An open question | Claude asks you | The job waits in `needs-human` |
+| An open question in the spec | Claude asks you, before the build | Claude answers it from the brief and the parent's decisions and lists it in the report; one they don't settle parks the job in `needs-human` |
 | A stuck job | Stops and tells you | Stops the run, or skips to the next item (you pick) |
 
 In either mode, the factory never deploys, tags or cuts a release.
@@ -160,12 +169,15 @@ work starts (Before build). Its main settings:
 
 | Setting | Default | Options |
 |---|---|---|
-| Checkout | `main` | `main` (a branch in your checkout) or `worktree` (one per job; no untracked files) |
+| Checkout | `main` | `main` (a branch in your checkout), `worktree` (one per job; no untracked files) or `session` (the session's own worktree and branch; you merge) |
 | Reviewers | all four | any of `security, ux, ui, code` |
 | Max rework | `2` | any number: fix rounds before a job waits for you |
 | Push | `ask` | `ask`, `after-merge`, `never` |
 | Run gate | `ticket` | `ticket` or `spec`: the answer offered when a run over sub-issues asks how to gate |
 | Job records | `ignore` | `ignore` (the issue is the record) or `commit` |
+
+Set `UI paths` in the UI section (for example `web/, docs/ui`) and a review round whose diff
+touches none of them skips the ui and ux reviewers.
 
 To change a stage for one repo, put an agent with the same name in `.claude/agents/`, for example
 `builder.md`, and the factory uses it instead of its own.
