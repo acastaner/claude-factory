@@ -288,7 +288,11 @@ The commands' SKILL.md files call these by number.
 6. **Review round N.** Stage `review`; `head` = HEAD of the checkout; create `round-N/`. Spawn
    every configured reviewer **in one message**. Range: round 1 `<base>...<head>`; later rounds
    the previous round's `head..<head>`, plus the reviewer's own previous review to re-check. As
-   each returns, read line 1 of its file and set `reviews.<axis>`.
+   each returns, read line 1 of its file and set `reviews.<axis>`. Line 1 must start with
+   `VERDICT: PASS` or `VERDICT: CHANGES`. Anything else (a bare `PASS`, a heading): `SendMessage`
+   the reviewer "Line 1 of <file> must be `VERDICT: PASS` or `VERDICT: CHANGES`; rewrite only
+   that line", and read it again before routing. The approver fails a malformed line, so letting
+   it through turns a passing review into an escalation.
    **UI axes on a diff without UI.** When the config's UI section has a `UI paths:` line, and
    `git diff --name-only <range>` lists no path under any of its prefixes, and neither `ui` nor
    `ux` said CHANGES last round: spawn neither. Write each configured one's
