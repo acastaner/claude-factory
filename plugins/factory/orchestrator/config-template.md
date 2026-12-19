@@ -69,7 +69,8 @@ itself (loop.md, step 4a).>
 Not the whole gate.>
 
 - AC check: <optional command, run in the job's checkout before review, that exits non-zero
-  when an acceptance criterion in the job's spec.md has no test naming it; or `none`>
+  when an acceptance criterion in the job's spec.md has no test naming it; `<job>` in it is
+  replaced by the job folder's absolute path; or `none`>
 
 ## Gate
 

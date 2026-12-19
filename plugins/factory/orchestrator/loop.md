@@ -296,7 +296,8 @@ The commands' SKILL.md files call these by number.
    **Before review**, read build.md's `Owner to decide` lines: a declined acceptance-criterion
    test, a deviation from a settled answer or a judge ruling goes to the owner now (unattended:
    `needs-human`, step 10), never first at approval. When the config's Verify narrowly names an
-   **AC check** command, run it in the checkout; a non-zero exit sends the job back to the
+   **AC check** command, run it in the checkout, with `<job>` in it replaced by the job folder's
+   absolute path; a non-zero exit sends the job back to the
    builder (step 8, "AC check failed: <its output>") without spawning reviewers, and does not
    count as a rework.
 6. **Review round N.** Stage `review`; `head` = HEAD of the checkout; create `round-N/`. Spawn
