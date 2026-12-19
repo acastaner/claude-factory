@@ -141,7 +141,8 @@ one the session owns.
    `run.sh` honouring `GATE_CPUS`) runs as it is: **never wrap it** in the CPU cap prefix or any
    other `systemd-run` scope, and say so in every brief that names it, since a nested scope fails
    before a test runs. A config whose Knobs set `Gate cap: none` runs the full gate's Run
-   uncapped (its suite times out under a cap); Narrow and Verify narrowly stay capped. Any other build or test command runs under
+   with no cap added by the factory (its suite times out under one): the script alone decides
+   what to cap inside, and nobody adds a prefix. Narrow and Verify narrowly stay capped. Any other build or test command runs under
    the config's CPU cap prefix (Knobs; absent: `systemd-run --user --scope --quiet --collect -p CPUQuota=$(( $(nproc) * 50 ))% -p CPUWeight=20 --`), e.g. `<prefix> dotnet test …`. A host
    without a systemd user manager runs uncapped and says so in build.md or gate.md.
 9. **No agent outlives its job.** When a job leaves the loop (`merged`, `integrated`, `ready` or

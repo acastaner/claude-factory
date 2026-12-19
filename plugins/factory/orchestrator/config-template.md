@@ -45,8 +45,9 @@ agent read it before they act. Each `##` section is read by name, so keep the he
        half the cores at most, at a low CPU weight, so the owner's desktop stays usable. Tune
        the quota here; never remove the cap. -->
 - Gate cap: half
-  <!-- half: the full gate's Run caps itself or runs under the CPU cap prefix. none: the full
-       gate's Run takes the whole machine, for a suite that times out under a cap; run it when
+  <!-- half: the full gate's Run caps itself or runs under the CPU cap prefix. none: the factory adds
+       no cap to the full gate's Run, for a suite that times out under one; the script decides
+       what to cap inside (e.g. the UI suite uncapped, memory-heavy suites capped). Run it when
        the owner is not using the host. Narrow and Verify narrowly stay capped either way. -->
 
 ## Docs
