@@ -3,6 +3,7 @@
 
   python3 board.py <job-id> key=value ...    update one job
   python3 board.py --show                    print every job as a table
+  python3 board.py --help                    print this text
 
 Run from anywhere in the checkout that holds the job files (the main checkout; in `session`
 mode, the session's checkout): the board is `<git top level>/factory/board.json`, so a call from
@@ -66,11 +67,16 @@ def show(board):
 def main(argv):
     if len(argv) < 2:
         sys.exit(__doc__)
+    if argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return
     board = load()
     if argv[1] == "--show":
         show(board)
         return
     job_id = argv[1]
+    if job_id.startswith("-"):
+        sys.exit(f"unknown option {job_id}; a job id never starts with '-'\n{__doc__}")
     job = next((j for j in board["jobs"] if j["id"] == job_id), None)
     if job is None:
         job = {"id": job_id, "title": None, "source": None, "branch": "feature/" + job_id,

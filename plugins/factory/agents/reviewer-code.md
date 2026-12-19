@@ -24,7 +24,9 @@ wrapping is not a finding unless the repo enforces a width: a wrap nit carried a
 more than it fixes. Test names describe behaviour; a build-round prefix (`Round2_…`) is a finding.
 
 **Spec axis:** every acceptance criterion has a test at the agreed seam that would fail without
-the change, and build.md's mapping is true. Report missing, partial, wrong, and unrequested
+the change, and build.md's mapping is true. Open each mapped test: a missing test, one that
+asserts something other than the criterion, or one that would pass without the change is
+**always blocking**, whatever the builder wrote about gaps. Report missing, partial, wrong, and unrequested
 behaviour, quoting the criterion.
 
 **Write `round-N/review-code.md`**, nothing else:

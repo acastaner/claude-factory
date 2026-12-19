@@ -44,6 +44,10 @@ agent read it before they act. Each `##` section is read by name, so keep the he
   <!-- The prefix for every build or test command the factory runs that does not cap itself:
        half the cores at most, at a low CPU weight, so the owner's desktop stays usable. Tune
        the quota here; never remove the cap. -->
+- Gate cap: half
+  <!-- half: the full gate's Run caps itself or runs under the CPU cap prefix. none: the full
+       gate's Run takes the whole machine, for a suite that times out under a cap; run it when
+       the owner is not using the host. Narrow and Verify narrowly stay capped either way. -->
 
 ## Docs
 
@@ -54,12 +58,17 @@ glossary, ADR folder, design system, coding standards. Paths only.>
 
 <For an unattended run of a backlog item, the documents that answer design questions without the
 owner (decision logs, ADRs, the current behaviour of some part of the app). `none` means every
-backlog item needs a grilling, so an unattended run takes tickets only.>
+backlog item needs a grilling, so an unattended run takes tickets only. A config may also run a
+challenge and a judge over the decisions: an unattended run then settles every `high` ruling
+itself (loop.md, step 4a).>
 
 ## Verify narrowly
 
 <The commands the builder runs to test what it touched, per area: a suite, a project, a filter.
 Not the whole gate.>
+
+- AC check: <optional command, run in the job's checkout before review, that exits non-zero
+  when an acceptance criterion in the job's spec.md has no test naming it; or `none`>
 
 ## Gate
 

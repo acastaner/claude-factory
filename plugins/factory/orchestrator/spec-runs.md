@@ -22,7 +22,7 @@ run. A run that resumes a spec job (below) does not ask: it is `spec`.
 **The spec job.** A `spec` run first looks for a job with `source` = `run <parent>: spec`:
 - at `integrating`: resume it, and say so;
 - at `needs-human`: stop, naming its reason and `/factory:approve` / `/factory:rework`;
-- none: open one. Id and folder as in step 2 (slug from the parent's title), `title` = the
+- none: open one. The spec job does not count towards Max run jobs: only tickets do. Id and folder as in step 2 (slug from the parent's title), `title` = the
   parent's title, `issue=<parent>`, `branch=spec/<id>`, `target=<main>`, `gateScope=full`,
   `reviewers=<the config's Reviewers>`, `base` = `git rev-parse <main>`, stage `integrating`.
   Branch: `worktree`: `git worktree add -b spec/<id> .worktrees/<id> <main>`, `checkout` =
@@ -62,8 +62,10 @@ For a ticket job whose `target` is `spec/<spec-id>`, on APPROVE and from `/facto
    spec/<spec-id>` in the main checkout):
    `git merge --no-ff feature/<id> -m "Merge feature/<id>: <title> (#<issue>)" -m "Closes #<issue>"`.
    `Closes` acts only when the commit reaches the default branch.
-3. `worktree` mode: `git worktree remove .worktrees/<id>`. `main` mode: `git checkout <main>`.
-   Then `git branch -d feature/<id>`.
+3. `worktree` mode: `git worktree remove .worktrees/<id>`, then `git branch -d feature/<id>`.
+   `main` mode: `git branch -d feature/<id>` while `spec/<spec-id>` is still checked out (from
+   `<main>` git refuses: the branch is merged into the spec branch, not into `<main>`), then
+   `git checkout <main>`.
 4. Board: stage `integrated`, `merge` = the merge hash. Stop the job's agents (Rule 9). With an issue:
    `gh issue comment <issue> --body "Integrated into spec/<spec-id> at <hash>, narrow gate passed. Lands on <main> when the spec branch passes the full gate."`
 5. No job-record commit and no push yet: both happen at the Spec merge.

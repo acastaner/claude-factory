@@ -138,7 +138,10 @@ one the session owns.
 8. **Builds and tests never take the whole machine.** The owner works on the same host while
    the factory runs. The gate's Run and Narrow, and every Verify narrowly command, run capped:
    at most half the cores, at a low CPU weight. A repo script that caps itself (its local-gate
-   `run.sh` honouring `GATE_CPUS`) runs as it is. Any other build or test command runs under
+   `run.sh` honouring `GATE_CPUS`) runs as it is: **never wrap it** in the CPU cap prefix or any
+   other `systemd-run` scope, and say so in every brief that names it, since a nested scope fails
+   before a test runs. A config whose Knobs set `Gate cap: none` runs the full gate's Run
+   uncapped (its suite times out under a cap); Narrow and Verify narrowly stay capped. Any other build or test command runs under
    the config's CPU cap prefix (Knobs; absent: `systemd-run --user --scope --quiet --collect -p CPUQuota=$(( $(nproc) * 50 ))% -p CPUWeight=20 --`), e.g. `<prefix> dotnet test …`. A host
    without a systemd user manager runs uncapped and says so in build.md or gate.md.
 9. **No agent outlives its job.** When a job leaves the loop (`merged`, `integrated`, `ready` or
@@ -275,7 +278,11 @@ The commands' SKILL.md files call these by number.
    The approver then finds none unanswered. No open questions: step 5.
    - **Unattended, or any ticket of a run over a parent**: answer each yourself, within brief.md
      and the parent issue's Implementation and Testing Decisions; the spec-writer's recommendation
-     is usually the answer. Append each to brief.md under `## Decided for the owner` (question,
+     is usually the answer. **When the config's Decision sources run a judge** over open
+     questions, an unattended run settles every ruling the judge rates `high` as
+     `Answer (judged): <answer>. Settled by: judge.md, <D-n or Q-n>` and builds; that is what the
+     judge is for. Only `medium`, `low` and `open` rulings go on to the owner or park the job,
+     whatever the config's Before build says about asking "attended or not". Append each to brief.md under `## Decided for the owner` (question,
      answer, the decision that settles it); the job's report lists them. A question those
      decisions cannot settle: attended, ask the owner now; unattended, stage `needs-human` with
      the question as the reason, and escalate (step 10).
@@ -285,6 +292,12 @@ The commands' SKILL.md files call these by number.
    `factory:builder` with the Agent tool's `name` set to `builder-<id>`; record it in `builder`.
    Prompt: "round 1: build from spec.md". Expect build.md, and `git status --porcelain` in the
    checkout listing nothing that `preflight-status.txt` does not.
+   **Before review**, read build.md's `Owner to decide` lines: a declined acceptance-criterion
+   test, a deviation from a settled answer or a judge ruling goes to the owner now (unattended:
+   `needs-human`, step 10), never first at approval. When the config's Verify narrowly names an
+   **AC check** command, run it in the checkout; a non-zero exit sends the job back to the
+   builder (step 8, "AC check failed: <its output>") without spawning reviewers, and does not
+   count as a rework.
 6. **Review round N.** Stage `review`; `head` = HEAD of the checkout; create `round-N/`. Spawn
    every configured reviewer **in one message**. Range: round 1 `<base>...<head>`; later rounds
    the previous round's `head..<head>`, plus the reviewer's own previous review to re-check. As
@@ -299,6 +312,14 @@ The commands' SKILL.md files call these by number.
    `round-N/review-<axis>.md` yourself, the single line
    `VERDICT: PASS — no UI change in this diff (skipped)`, and set its chip `PASS`. No `UI paths:`
    line: spawn them as configured.
+   **Narrow re-review.** In round 2 and later, when every path in `git diff --name-only <range>`
+   is a test, a doc (`*.md`) or a file a repo command generates (an API schema, a mirror), spawn only the `code` reviewer and copy every
+   other axis's previous verdict into its `round-N/review-<axis>.md` as
+   `VERDICT: PASS — <range> touches only tests, docs or generated files (carried from round N-1)`,
+   unless that axis said CHANGES last round. A failed gate's fix round is the usual case.
+   **Report one line per round**, the chips, when the round is done: never one line per
+   reviewer, and never a turn that only says agents are still running. End the turn and let the
+   agents' notifications wake you.
    **WAIT FOR ALL:** the round is done only when every configured `review-<axis>.md` exists in
    `round-N/`. Never resume the builder mid-round. A reviewer that returns without its file is
    spawned once more; a second miss escalates (step 10).
@@ -333,7 +354,9 @@ The commands' SKILL.md files call these by number.
    input: first append `## Failures` to gate.md, the failing tests' names and error lines picked
    from gate.log with grep (e.g. `grep -nE 'FAIL|Failed|Error' <job>/round-N/gate.log | head
    -200`), never the whole log; move the stale decision.md into `round-N/`, and the next
-   all-PASS round goes through Approval again. PASS: Merge (a ticket in a spec-gated run: Merge into a spec branch).
+   all-PASS round goes through Approval again, unless that round's diff touches only tests,
+   docs or generated files (step 6, Narrow re-review): then the earlier APPROVE stands, moved
+   back from `round-N/`, and the gate runs again directly. PASS: Merge (a ticket in a spec-gated run: Merge into a spec branch).
 10. **Escalate.** Stage `needs-human`, `reason` = one line. If decision.md does not exist yet
     (reworks ran out, a reviewer never wrote its file), write it: `ESCALATE`, the round, which
     reviewers still say CHANGES or what failed, and the files to read. With an issue:

@@ -24,7 +24,9 @@ out.
   under Further Notes → `### Open questions`, each with your recommended answer and why; the
   orchestrator settles every one before the build.
 - Add `## Acceptance criteria` after User Stories: `AC-1`, `AC-2`, … each observable, testable
-  at a named seam from the brief, and small enough for one test. The builder tests against them
+  at a named seam from the brief, and small enough for one test. **Every AC names its seam**
+  in brackets at its end (`[seam: …]`); one you cannot place at a seam goes under Open
+  questions instead. The builder tests against them
   and the approver checks each one.
 - Use the glossary's terms. No file paths in spec.md; they go in notes.md.
 - Every sentence in spec.md that says how existing code behaves (a limiter, a cap, a check, a

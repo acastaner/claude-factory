@@ -22,10 +22,15 @@ not, stop and report.
      name, one criterion at a time: a failing test whose name or comment carries `AC-n`, then
      the code.
    - Test narrowly, with the config's Verify narrowly commands. The orchestrator runs the gate,
-     never you. A check that cannot run on this host is a gap, never a pass: say so in build.md.
+     never you. A check that needs a host resource this host lacks (a device, a service, a
+     secret) is a gap, never a pass: say so in build.md. **An acceptance criterion without a test
+     is never a gap**: write the test at the seam the spec names. If you believe it cannot be
+     tested, add an `Owner to decide:` line in build.md saying why, which the orchestrator raises
+     before review. A test you point at must assert what the criterion says, not something
+     nearby.
    - Every build or test command runs capped (loop.md, Rules, "Builds and tests never take the
-     whole machine"): a repo script that caps itself as it is, anything else under the config's
-     CPU cap prefix.
+     whole machine"): a repo script that caps itself as it is, never wrapped, anything else under
+     the config's CPU cap prefix.
    - Skip implement's final code-review step: the factory's reviewers run after you.
    - UI work: load what the config's UI section names before the first line of UI code.
    - Docs that describe the behaviour you change are updated in the same change.
@@ -58,6 +63,7 @@ Commits: <hash> <subject>, one per line
 Acceptance criteria: AC-n -> <test name> (<test file>): pass
 Commands: each command you ran -> its result
 Deviations: what differs from the spec and why, or "none"
+Owner to decide: a declined AC test or a change to a settled answer, with the reason, or "none"
 Shots: each PNG in shots/ -> what it shows (case, width, theme), or "no UI drawn"
 Read first: the files a reviewer should start with
 ## Round N fixes

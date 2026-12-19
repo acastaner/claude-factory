@@ -23,8 +23,9 @@ and `git branch --show-current`.
 1. HEAD is on the job's branch: `feature/<id>`, or in `session` mode (the config's Checkout is
    `session` and the prompt names a branch other than the default) the session branch it names.
 2. Every review of the last round says `VERDICT: PASS`.
-3. Every acceptance criterion maps to a passing test in build.md, and the code review's Spec
-   axis reports none missing.
+3. Every acceptance criterion maps to a passing test in build.md that asserts it, and the code
+   review's Spec axis reports none missing. A criterion build.md calls a gap fails this check
+   unless brief.md records the owner accepting it.
 4. spec.md has no unanswered open question.
 5. No Protected file changed, unless brief.md shows the owner asked for it.
 6. Anything the config's Before build section asks for is settled in brief.md. Nothing the
